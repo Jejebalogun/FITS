@@ -37,6 +37,10 @@ export type TrackedOrder = {
   lines: CartLine[];
   summary: CartSummary;
   stages: Record<string, Stage>;
+  /** What had already happened on a demo parcel before today, keyed by creator slug. */
+  seed: Record<string, ParcelUpdate>;
+  /** Messages between buyer and creator, keyed by creator slug. */
+  conversation: Record<string, { from: "buyer" | "creator"; at: Date; text: string }[]>;
 };
 
 function midnight(date: Date) {
@@ -63,13 +67,18 @@ export function stampOf(order: TrackedOrder, date: Date): Stamp {
   return stampFrom(order.placedOn, date);
 }
 
+type BuildBase = Omit<TrackedOrder, "summary" | "paid" | "stages" | "seed" | "conversation"> &
+  Partial<Pick<TrackedOrder, "seed" | "conversation">>;
+
 function build(
-  base: Omit<TrackedOrder, "summary" | "paid" | "stages">,
+  base: BuildBase,
   paid: string | null,
   stages: (summary: CartSummary) => Record<string, Stage>,
 ): TrackedOrder {
   const summary = priceCart(base.lines, base.market, { asOrdered: true });
   return {
+    seed: {},
+    conversation: {},
     ...base,
     summary,
     paid: paid ?? formatAmount(summary.total, base.market, { cents: true }),
@@ -77,11 +86,30 @@ function build(
   };
 }
 
+function dateFrom(placedOn: Date, stamp: Stamp) {
+  const date = new Date(placedOn.getTime() + stamp.day * DAY_MS);
+  const [hours, minutes] = (stamp.time ?? "12:00").split(":").map(Number);
+  date.setHours(hours, minutes, 0, 0);
+  return date;
+}
+
 export function fromDemo(order: DemoOrder, today: Date): TrackedOrder {
   const placedOn = midnight(new Date(today.getTime() - order.placedDaysAgo * DAY_MS));
   const [hours, minutes] = order.placedTime.split(":").map(Number);
   const placedAt = new Date(placedOn);
   placedAt.setHours(hours, minutes);
+  const seed = Object.fromEntries(
+    Object.entries(order.cases ?? {}).map(([slug, demoCase]) => [
+      slug,
+      { case: { ...demoCase, openedAt: dateFrom(placedOn, demoCase.openedAt).toISOString() } },
+    ]),
+  );
+  const conversation = Object.fromEntries(
+    Object.entries(order.messages ?? {}).map(([slug, messages]) => [
+      slug,
+      messages.map((message) => ({ ...message, at: dateFrom(placedOn, message.at) })),
+    ]),
+  );
   return build(
     {
       id: order.id,
@@ -90,6 +118,8 @@ export function fromDemo(order: DemoOrder, today: Date): TrackedOrder {
       market: getMarket("GB"),
       ...demoAddress,
       lines: order.lines.map((line, index) => ({ ...line, key: `${order.id}-${index}` })),
+      seed,
+      conversation,
     },
     null,
     () => order.stages,
@@ -149,6 +179,11 @@ export function effectiveStage(
   const base = order.stages[slug];
   if (!base) return { kind: "confirming", milestones: {} };
 
+  // Cancelling is free until the creator accepts.
+  if (base.kind === "confirming" && update?.cancelledAt) {
+    return { kind: "cancelled", milestones: base.milestones, at: stampOf(order, new Date(update.cancelledAt)) };
+  }
+
   if (base.kind === "late") {
     // Saying nothing for three days counts as agreeing to wait.
     const answerBy = new Date(dateOf(order, base.noticeAt).getTime() + LATE_ANSWER_DAYS * DAY_MS);
@@ -161,12 +196,13 @@ export function effectiveStage(
   }
 
   if (base.kind === "delivered") {
-    if (update?.problem) {
+    const reported = update?.case?.openedAt ?? update?.problem?.at;
+    if (reported) {
       return {
         kind: "problem",
         milestones: base.milestones,
-        reason: update.problem.reason,
-        at: stampOf(order, new Date(update.problem.at)),
+        reason: update?.problem?.reason ?? "Problem reported",
+        at: stampOf(order, new Date(reported)),
       };
     }
     const delivered = base.milestones.delivered;
@@ -189,16 +225,30 @@ export function effectiveStage(
 
 export type Bucket = "progress" | "delivered" | "refunded";
 
-/** Which tab an order sits under. */
-export function bucketOf(stages: Stage[]): Bucket {
-  const refunded = (stage: Stage) => stage.kind === "declined" || stage.kind === "cancelled";
-  if (stages.every(refunded)) return "refunded";
-  if (stages.every((stage) => refunded(stage) || stage.kind === "confirmed")) return "delivered";
-  return "progress";
+/**
+ * Which tab a parcel sits under. An open case sits with refunds, since what
+ * happens to the money is what it is about.
+ */
+export function bucketOf(stage: Stage): Bucket {
+  switch (stage.kind) {
+    case "declined":
+    case "cancelled":
+    case "problem":
+      return "refunded";
+    case "delivered":
+    case "confirmed":
+      return "delivered";
+    default:
+      return "progress";
+  }
 }
 
 export function needsAction(stage: Stage) {
   return stage.kind === "delivered" || stage.kind === "late";
+}
+
+export function parcelOf(order: TrackedOrder, slug: string) {
+  return order.summary.parcels.find((parcel) => parcel.creator.slug === slug);
 }
 
 /** A refund covers the piece, its parcel's delivery and its duty. */

@@ -69,6 +69,9 @@ export type Creator = {
   pieceCount: number;
   followers: number;
   tone: string;
+  /** Shop photo and banner once uploaded; the tone stands in until then. */
+  photo?: string;
+  cover?: string;
   /** One parcel from this creator, in GBP. */
   shipping: { domesticGBP: number; internationalGBP: number };
   /** Time in transit once a piece is made, or straight away if it is ready. */
@@ -318,6 +321,8 @@ export const creators: Creator[] = [
     pieceCount: 140,
     followers: 2700,
     tone: "bg-[#C08B3E]",
+    photo: "/studio/beads.jpg",
+    cover: "/studio/hands.jpg",
     shipping: { domesticGBP: 2, internationalGBP: 7 },
     transitDays: { minDays: 4, maxDays: 6 },
     dispatchDays: 2,

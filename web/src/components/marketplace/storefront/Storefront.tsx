@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 
 import { formatFollowers } from "@/components/marketplace/CreatorResultCard";
@@ -8,6 +9,7 @@ import { useShopper } from "@/components/marketplace/ShopperProvider";
 import CatalogueTab from "@/components/marketplace/storefront/CatalogueTab";
 import ReviewsTab from "@/components/marketplace/storefront/ReviewsTab";
 import StoryTab from "@/components/marketplace/storefront/StoryTab";
+import { useStudio } from "@/components/studio/useStudio";
 import {
   isOpenForOrders,
   productsByCreator,
@@ -21,6 +23,9 @@ export default function Storefront({ creator }: { creator: Creator }) {
   const [tab, setTab] = useState<Tab>("catalogue");
   const products = productsByCreator(creator.name);
   const open = isOpenForOrders(creator);
+  // The shop's own creator, signed in, sees it as buyers do with a way back.
+  const { studio } = useStudio();
+  const owner = studio?.link.href === `/creator/${creator.slug}`;
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: "catalogue", label: "Catalogue", count: creator.pieceCount },
@@ -32,7 +37,11 @@ export default function Storefront({ creator }: { creator: Creator }) {
     <div className="min-h-screen bg-cream pb-24">
       {/* Cover — the creator's own photo once uploads exist */}
       <div aria-hidden className={`relative h-56 overflow-hidden sm:h-72 ${creator.tone}`}>
-        <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,transparent_0_28px,rgba(255,255,255,0.07)_28px_56px)]" />
+        {creator.cover ? (
+          <Image src={creator.cover} alt="" fill priority sizes="100vw" className="object-cover object-[50%_40%]" />
+        ) : (
+          <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,transparent_0_28px,rgba(255,255,255,0.07)_28px_56px)]" />
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/20" />
       </div>
 
@@ -40,8 +49,10 @@ export default function Storefront({ creator }: { creator: Creator }) {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
           <span
             aria-hidden
-            className={`relative -mt-20 h-36 w-36 shrink-0 rounded-full border-[6px] border-cream sm:h-44 sm:w-44 ${creator.tone}`}
-          />
+            className={`relative -mt-20 block h-36 w-36 shrink-0 overflow-hidden rounded-full border-[6px] border-cream sm:h-44 sm:w-44 ${creator.tone}`}
+          >
+            {creator.photo && <Image src={creator.photo} alt="" fill sizes="176px" className="object-cover" />}
+          </span>
 
           <div className="min-w-0 flex-1 lg:pt-3">
             <div className="flex flex-wrap items-center gap-4">
@@ -63,7 +74,13 @@ export default function Storefront({ creator }: { creator: Creator }) {
           </div>
 
           <div className="flex gap-3 lg:pt-5">
-            <FollowButton creator={creator} />
+            {owner ? (
+              <span className="flex h-14 items-center rounded-full bg-forest/[0.08] px-6 text-lg font-semibold text-forest/50">
+                Follow · it&rsquo;s your shop
+              </span>
+            ) : (
+              <FollowButton creator={creator} />
+            )}
             <ShareButton name={creator.name} />
           </div>
         </div>

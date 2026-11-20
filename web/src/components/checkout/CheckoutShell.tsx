@@ -16,10 +16,13 @@ const STEPS: { key: CheckoutStep; label: string }[] = [
 export default function CheckoutShell({
   step,
   summary,
+  orderId,
   children,
 }: {
   step: CheckoutStep;
   summary: React.ReactNode;
+  /** Once paid, help goes straight to this order's help page. */
+  orderId?: string;
   children: React.ReactNode;
 }) {
   const current = STEPS.findIndex((item) => item.key === step);
@@ -70,7 +73,10 @@ export default function CheckoutShell({
           </ol>
 
           {step === "done" ? (
-            <Link href="/help/contact" className="text-sm font-medium text-cream hover:text-clay-soft">
+            <Link
+              href={orderId ? `/orders/${orderId}/help` : "mailto:help@fits.ng"}
+              className="text-sm font-medium text-cream hover:text-clay-soft"
+            >
               Help with this order
             </Link>
           ) : (

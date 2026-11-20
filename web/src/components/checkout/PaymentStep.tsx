@@ -2,10 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { cardName, CardChip } from "@/components/account/Payments";
+import { useAccount } from "@/components/account/useAccount";
 import { Field, inputClass } from "@/components/checkout/AddressForm";
 import type { Recipient } from "@/components/checkout/DeliveryStep";
 import { pause } from "@/data/accounts";
 import { formatAmount, getMarket, type Market } from "@/data/markets";
+import { isExpired } from "@/lib/account";
 import {
   addressLine,
   cardBrand,
@@ -21,7 +24,7 @@ import {
 
 export type Payment = { paidWith: string; paid: string };
 
-type Method = "card" | "apple" | "paypal" | "naira";
+type Method = "saved" | "card" | "apple" | "paypal" | "naira";
 type NairaRoute = "transfer" | "card" | "ussd";
 type Phase =
   | "ready"
@@ -43,6 +46,8 @@ type PaymentStepProps = {
   orderId: string;
   onChangeAddress: () => void;
   onMethodChange: (paysInNaira: boolean) => void;
+  /** Gift card money taken off the total, in the market's currency. */
+  onGiftChange?: (applied: number) => void;
   onPaid: (payment: Payment) => void;
 };
 
@@ -53,11 +58,23 @@ export default function PaymentStep({
   orderId,
   onChangeAddress,
   onMethodChange,
+  onGiftChange,
   onPaid,
 }: PaymentStepProps) {
   // A buyer in Nigeria pays through Paystack in naira by default.
   const home = market.code === "NG";
-  const [method, setMethodState] = useState<Method>(home ? "naira" : "card");
+  const account = useAccount();
+  const today = new Date();
+  // Saved cards are for pounds and dollars; naira goes through Paystack each time.
+  const savedCards = home ? [] : account.cards.filter((item) => !isExpired(item.expiry, today));
+  const [savedId, setSavedId] = useState<string | null>(
+    () => (savedCards.find((item) => item.isDefault) ?? savedCards[0])?.id ?? null,
+  );
+  const savedCard = savedCards.find((item) => item.id === savedId) ?? null;
+  const [method, setMethodState] = useState<Method>(home ? "naira" : savedCards.length ? "saved" : "card");
+  // Gift card balance is spent first, in the market's own currency.
+  const balance = home ? 0 : Math.round(account.giftBalance * market.rate * 100) / 100;
+  const [useGift, setUseGift] = useState(true);
   const [route, setRoute] = useState<NairaRoute>("transfer");
   const [phase, setPhase] = useState<Phase>("ready");
   const [card, setCard] = useState<CardDraft>({ number: "", expiry: "", cvc: "", name: "" });
@@ -65,9 +82,16 @@ export default function PaymentStep({
 
   const nairaTotal = home ? total : Math.round((total / market.rate) * NAIRA.rate);
   const inNaira = method === "naira";
+  const applied = useGift && !inNaira ? Math.min(balance, total) : 0;
+  const coveredByGift = applied > 0 && applied >= total;
   const payMarket = inNaira ? NAIRA : market;
-  const amount = inNaira ? nairaTotal : total;
+  const amount = inNaira ? nairaTotal : Math.round((total - applied) * 100) / 100;
   const amountLabel = formatAmount(amount, payMarket, { cents: !inNaira });
+  const giftLabel = formatAmount(applied, market, { cents: true });
+
+  useEffect(() => {
+    onGiftChange?.(applied);
+  }, [applied, onGiftChange]);
 
   const cardErrors = validateCard(card, new Date());
   const cardValid = Object.keys(cardErrors).length === 0;
@@ -84,7 +108,15 @@ export default function PaymentStep({
   async function finish(paidWith: string) {
     setPhase("confirming");
     await pause(1200);
-    onPaid({ paidWith, paid: amountLabel });
+    if (applied > 0) {
+      const spentGBP = applied / market.rate;
+      account.update((current) => ({
+        ...current,
+        giftBalanceGBP: Math.max(0, Math.round(((current.giftBalanceGBP ?? 0) - spentGBP) * 100) / 100),
+      }));
+    }
+    const withGift = applied > 0 ? (coveredByGift ? `${giftLabel} gift card` : `${paidWith} and ${giftLabel} gift card`) : paidWith;
+    onPaid({ paidWith: withGift, paid: formatAmount(inNaira ? nairaTotal : total, payMarket, { cents: !inNaira }) });
   }
 
   async function payByCard() {
@@ -102,6 +134,11 @@ export default function PaymentStep({
   }
 
   function pay() {
+    if (coveredByGift) return finish("Gift card");
+    if (method === "saved" && savedCard) {
+      setPhase("bank");
+      return;
+    }
     if (usesCard) return payByCard();
     if (method === "apple") return finish("Apple Pay");
     if (method === "paypal") return finish("PayPal");
@@ -109,7 +146,7 @@ export default function PaymentStep({
     return setPhase("ussd");
   }
 
-  const cardLabel = `${brandName(cardBrand(digits))} ending ${digits.slice(-4)}`;
+  const cardLabel = method === "saved" && savedCard ? cardName(savedCard) : `${brandName(cardBrand(digits))} ending ${digits.slice(-4)}`;
 
   return (
     <>
@@ -152,8 +189,62 @@ export default function PaymentStep({
         </Notice>
       )}
 
+      {balance > 0 && !inNaira && (
+        <section className="mt-6 rounded-2xl bg-white p-6">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold text-forest">Gift card</h2>
+            <span className="text-sm text-forest/55">Optional</span>
+          </div>
+          {useGift ? (
+            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-moss/50 bg-sage/50 px-4 py-3.5">
+              <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-moss text-sm text-forest-deep">✓</span>
+              <p className="min-w-0 flex-1 text-forest">
+                Gift card balance applied — <strong className="font-semibold">{giftLabel}</strong>
+              </p>
+              <button type="button" onClick={() => setUseGift(false)} disabled={busy} className="text-sm font-medium text-forest/65 hover:text-forest">
+                Remove
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setUseGift(true)} className="mt-3 font-medium text-clay hover:text-clay-deep">
+              Use your {formatAmount(balance, market, { cents: true })} gift card balance
+            </button>
+          )}
+        </section>
+      )}
+
+      {coveredByGift ? (
+        <p className="mt-4 rounded-2xl bg-white px-6 py-5 text-forest">
+          Your gift card covers the whole order. {formatAmount(balance - applied, market, { cents: true })} stays on it for next time.
+        </p>
+      ) : (
       <div className={`mt-6 space-y-3 ${busy ? "pointer-events-none opacity-60" : ""}`} aria-busy={busy}>
+        {applied > 0 && <h2 className="text-lg font-semibold text-forest">Pay the rest — {amountLabel}</h2>}
         {/* The chosen method opens out; the others sit underneath as one-line options. */}
+        {method === "saved" && (
+          <section role="radiogroup" aria-label="Saved cards" className="space-y-3">
+            {savedCards.map((item) => {
+              const active = item.id === savedId;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setSavedId(item.id)}
+                  className={`flex w-full items-center gap-4 rounded-2xl bg-white px-5 py-4 text-left ${active ? "border-2 border-clay" : "border border-forest/10 hover:border-forest/30"}`}
+                >
+                  <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${active ? "border-clay" : "border-forest/30"}`}>
+                    {active && <span className="h-2.5 w-2.5 rounded-full bg-clay" />}
+                  </span>
+                  <CardChip brand={item.brand} issuer={item.issuer} className="!h-9 !w-14 !text-xs" />
+                  <span className="text-lg text-forest">{cardName(item)}</span>
+                  <span className="ml-auto text-sm text-forest/55">Expires {item.expiry}</span>
+                </button>
+              );
+            })}
+          </section>
+        )}
         {method === "card" && (
           <section className="rounded-2xl border-2 border-clay bg-white p-6">
             <div className="flex items-center justify-between gap-3">
@@ -267,13 +358,14 @@ export default function PaymentStep({
         <div className="flex flex-wrap gap-3">
           {(
             [
-              ["card", "Card", null],
+              ["saved", "Saved card", null],
+              ["card", savedCards.length ? "A new card" : "Card", null],
               ["apple", "Apple Pay", null],
               ["paypal", "PayPal", null],
               ["naira", home ? "Paystack" : "Pay in naira", "card, transfer or USSD"],
             ] as const
           )
-            .filter(([key]) => key !== method && !(home && key === "card"))
+            .filter(([key]) => key !== method && !(home && key === "card") && !(key === "saved" && !savedCards.length))
             .map(([key, label, sub]) => (
               <button
                 key={key}
@@ -289,6 +381,7 @@ export default function PaymentStep({
             ))}
         </div>
       </div>
+      )}
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         {phase === "transfer" || phase === "ussd" ? (
@@ -313,16 +406,18 @@ export default function PaymentStep({
           <button
             type="button"
             onClick={pay}
-            aria-disabled={usesCard && !cardValid}
+            aria-disabled={!coveredByGift && usesCard && !cardValid}
             className={`h-14 w-full rounded-full text-lg font-semibold text-cream transition-colors sm:w-80 ${
-              method === "apple"
+              method === "apple" && !coveredByGift
                 ? "bg-black hover:bg-black/85"
-                : usesCard && !cardValid
+                : !coveredByGift && usesCard && !cardValid
                   ? "bg-clay/45"
                   : "bg-clay hover:bg-clay-deep"
             }`}
           >
-            {method === "apple"
+            {coveredByGift
+              ? "Place order"
+              : method === "apple"
               ? `Pay ${amountLabel} with Apple Pay`
               : method === "paypal"
                 ? "Continue to PayPal"

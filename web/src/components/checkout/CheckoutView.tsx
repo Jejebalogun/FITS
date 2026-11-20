@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useSession } from "@/components/auth/SessionProvider";
 import CheckoutShell from "@/components/checkout/CheckoutShell";
@@ -24,6 +24,8 @@ export default function CheckoutView() {
   const [step, setStep] = useState<"delivery" | "payment">("delivery");
   const [recipient, setRecipient] = useState<Recipient | null>(null);
   const [paysInNaira, setPaysInNaira] = useState(false);
+  const [giftApplied, setGiftApplied] = useState(0);
+  const onGiftChange = useCallback((applied: number) => setGiftApplied(applied), []);
   // Made once per visit, so a retried payment keeps the same order number.
   const [orderId] = useState(newOrderId);
   const placed = useRef(false);
@@ -101,6 +103,7 @@ export default function CheckoutView() {
               ? { amount: Math.round((summary.total / market.rate) * naira.rate), market: naira }
               : undefined
           }
+          giftCard={step === "payment" && !paysInNaira ? giftApplied : 0}
         />
       }
     >
@@ -125,6 +128,7 @@ export default function CheckoutView() {
             setStep("delivery");
           }}
           onMethodChange={setPaysInNaira}
+          onGiftChange={onGiftChange}
           onPaid={paid}
         />
       )}

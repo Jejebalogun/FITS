@@ -255,8 +255,22 @@ The auth cluster, from the designer's first Figma set (2026-10-02):
 | `/account/wishlist` | 12 | saved pieces and named lists, new list (with link sharing), rename, copy link, add all to cart, price-dropped / only N left / not yet orderable / no longer available, empty state |
 | `/checkout` | 7 + 10 | guest details or saved addresses (add, edit, default, label), per-country address rules with a UK postcode lookup, parcels and dates; card with brand detection and specific number errors, bank approval in app or by text code, decline, cancel; Apple Pay, PayPal; pay in naira by Paystack transfer (30-minute account), Nigerian card or USSD |
 | `/checkout/done` | — | order number, what each creator does next and when, track or keep shopping |
-| `/account/orders` | 13 | account sidebar; In progress / Delivered / Cancelled and refunded; per-piece status; confirm arrival from the list |
-| `/orders/[id]` | 11 | one card per creator's parcel: confirming (48h countdown), packing, being made (updates, message), running late (wait or cancel and refund), on its way (DHL events), delivered (confirm or report a problem), confirmed (review), declined / cancelled (refund, similar pieces); delivery, paid and refunded; money-held, refunds or order-complete note |
+| `/account/orders` | 13 | second design pass: one card per parcel with status, progress bars and two actions per state; In progress / Delivered / Cancelled and refunds with counts; alert strips (new photos, running late, creator's offer, fix to check); search across all tabs with its own empty state; find an order by number; skeleton; no-orders state; copy tracking with a toast; sidebar badge counts parcels waiting on the buyer |
+| `/account/messages` | 24 (buyer side) | one conversation per parcel, unread dot, quick replies, photo attach, phone numbers and emails masked before sending |
+| `/orders/[id]` | 11 | order overview, one card per parcel; signed out it is the guest page with "Make an account in one step"; a signed-in one-parcel order goes straight to its parcel |
+| `/orders/[id]/[parcel]` | 11 | the tracker: timeline before it ships (accepted, being made with the latest photos, running late with wait or cancel), DHL view once shipped (route, updates, arriving, not going to be in), next step once delivered, complete or refunded |
+| `/orders/[id]/[parcel]/…` | 11, 14, 15 | `messages`, `updates`, `new-date`, `cancel`, `cancelled` (refund timeline, ready to ship instead), `confirm`, `review` (overall and four aspect ratings, headline, photos; then "your review is live" with follow), `again` (same choices, price change, changed measurements), `problem` (two steps, measurement check, preferred remedy; "it never came" goes to DHL's record), `case` (waiting, two offers, FITS deciding, return label, back to check, reopen, missing, closed) |
+| `/orders/[id]/receipt`, `/help`, `/welcome` | — | printable receipt with refunds; help topics that answer for this order's parcels; account created from a guest order |
+| `/account/wishlist` | 12 | second pass: lists column with inline new list, sort, badges (price dropped, only N left, sold out, can't ship, not yet orderable, bought by a friend), heart menu to add to lists or remove, remove with undo, list view with share / rename / add all, share panel (copy, WhatsApp, email, Instagram, more; gift buying, sizes, link on/off), empty state |
+| `/l/[slug]` | 12 | a shared list for anyone with the link: owner's note, taken pieces, the owner's letter size, buy as a gift |
+| `/account/following` | — | followed creators with latest pieces and what's new, mute new-piece alerts, unfollow with undo, search, empty state with creators popular in the ship-to country |
+| `/account/measurements` (+ `/edit`, `/new`) | 16 | profiles for the buyer and people they order for, cm or inches, fit preference, orders the measurements were used on; edit with a guide per field and a check for slips ("that's double your last hips"); add someone and send them a link; empty state |
+| `/account/addresses` (+ `/edit`, `/new`) | 16 | address cards with default, remove with undo, add tile; edit with country, postcode lookup, courier note, default switch, delete |
+| `/account/payments` (+ `/add`) | 16 | saved cards (default, expired, new), remove confirm, gift card balance and redeem; add a card with live preview, bank approval or text code, decline |
+| `/account/settings` | 16 | notifications by channel, email, phone, password, Google sign-in, devices, data request, personalised picks, delete account (blocked while an order is open) |
+| `/logged-out`, `/gift-cards` (+ `/sent`) | — | logged out (or deleted); buy a gift card with amount, design, recipient, message and send date; scheduled or sent confirmation with date change |
+| `/regions/[slug]`, `/editorial/[slug]`, `/editorial/spotlight/[slug]` | 1 | a region's crafts, creators and pieces; a story with "shop this story" and subscribe; a creator spotlight with follow and shop |
+| `/checkout` payment step | 10 | gift card balance applied first, then saved cards, with "Pay the rest" and the summary showing "To pay" |
 
 The category page (Screen 2) also gained the second design pass: white category row, a loading
 skeleton while the ship-to market is read, and a "no pieces match" panel that names the filters
@@ -339,22 +353,60 @@ Decisions taken from the designs, all worth confirming:
   £6.40 duty on the two-parcel order, the placeholder rule gives £7.00.
 - **The address form has an optional "Call it" field** (Home, Work…) that the design lacks;
   without it there is no way to get the saved-address names the delivery step shows.
-- **"Track this order" links to `/orders/[id]`**, which is not built yet. Orders are kept on the
-  device, ready for that page.
+- **"Track this order" goes to `/orders/[id]`**, built in the purchases pass below.
 - **Next-step copy names the creator** ("Yinka makes it, with progress photos") where the design
   used "She" and "He".
-- **Order states come from a mock history.** Signing in as `amara.obi@gmail.com` shows seven
-  demo orders covering every state (`web/src/data/orders.ts`, dated relative to today). Orders
+- **Order states come from a mock history.** Signing in as `amara.obi@gmail.com` shows eight
+  demo orders covering every state, including an open case with an offer (FT-20198) (`web/src/data/orders.ts`, dated relative to today). Orders
   placed through checkout wait for the creator and, with nothing to accept them, are refunded
   automatically after 48 hours — the promise the page makes. The buyer's own actions (confirm,
   wait, cancel, report, review) are saved and change the page.
 - **Rules the designs imply, now in code:** a delivered parcel confirms itself after 7 days; a
   late parcel counts as "happy to wait" after 3 days without an answer; a refund is the piece
   plus its parcel's delivery and duty.
-- **"There's a problem" opens a short inline report** (reason and note) that holds payment, in
-  place of the separate dispute screen (Screen 15, `/orders/[id]/dispute`, not designed yet).
-- **"Message Yinka" and "Write a review" work inline.** The message is not sent anywhere yet;
-  the review is saved on the device and shown back on the order.
+- **Problems are cases, at `/orders/[id]/[parcel]/case`** rather than the spec's
+  `/orders/[id]/dispute`, since the designs treat them per parcel. Old inline reports saved on a
+  device read as "not as described" cases.
+- **The other side of a case is a stand-in, timed in seconds** (`web/src/lib/cases.ts`): the
+  creator replies 20s after a case opens, FITS decides 30s after it's asked or a case is reopened,
+  a return takes 30s each way, and DHL's doorstep check 30s. The dates the buyer is shown use the
+  real rules: 48h for the creator, 4 days to pick an offer, 5 days for FITS (7 when reopened), a
+  week to post a return, a week to check a fix, 2 working days for DHL.
+- **Rules picked where the designs show one example:** the creator's partial offer is 30% of the
+  piece price; FITS sides with the buyer's preferred remedy; a fix that fails twice is refunded in
+  full and the piece kept; DHL that can't prove delivery means a full refund.
+- **Measurements in a fit case are bust, waist, hips and length** — what the product page
+  collects — not the sleeve, chest and shoulder the designs show.
+- **Things that need a backend are honest about it:** "Download label" prints the label and a
+  separate "Dropped it at DHL?" records that it was sent; "Start a chat" and "Email" open an
+  email to help@fits.ng with the order number; "Not going to be in?" links to DHL's own page;
+  messages are saved on the device and creators don't reply; photos are counted, not uploaded.
+- **The account pages' data lives on the device.** Signing in as `amara.obi@gmail.com` fills in
+  saved pieces, three lists, four follows, three addresses, two measurement profiles, two cards and a
+  £25 gift balance (`web/src/data/account.ts`), once, and only where nothing is set already.
+- **Shared list links carry the list in the link**, since lists can't be read from another device
+  yet. The link is a snapshot: changes after sharing need a new link. "Buy as a gift" adds the
+  piece to the buyer's cart with a note; delivering to the list owner's address without showing it
+  needs a backend.
+- **Measurements are kept in centimetres**, shown in either unit. Saving "Me" also updates the
+  four numbers the product page uses (bust, waist, hips, and the existing length). The measurement
+  invite link isn't real yet; the profile waits with "Waiting for Tolu".
+- **Cards are a stand-in for Stripe**: the bank approves after about four seconds, or with any
+  6-digit text code; `4000 0000 0000 0002` is declined. The design's card number fails the Luhn
+  check; use `4659 1052 8810 1887` to see the Monzo card. The issuer comes from a short table of
+  card prefixes.
+- **Gift codes**: `FITS-GIFT-2026` adds £20; a gift card bought on the device can also be redeemed
+  there. Gift cards are paid with a saved card, and the balance is held in pounds and converted
+  for other currencies (not naira) at checkout.
+- **Making an address the default switches the ship-to country**, so the copy "used for prices and
+  delivery dates" holds. Changing email sends a confirmation link (not sent anywhere yet); deleting
+  the account logs out and is otherwise a stand-in.
+- **Region, story and spotlight counts are real** (from the 34-piece catalogue), so Kano shows one
+  creator and five pieces rather than the design's 38 and 412.
+- **Copy avoids pronouns** for list owners and invited people ("Ifeoluwa's size: M", "Send Tolu a
+  link to fill in their own") where the designs used "her" and "his".
+- **Open cases sit under "Cancelled and refunds"**, as in the designs, since what happens to the
+  money is the point of them.
 - **Account sidebar links that are not built yet:** My measurements, Delivery addresses,
   Payments, Settings. "Following" goes to the feed, where follows are managed.
 - **Copy names the creator** ("Yinka confirms the piece can be made to your sizes") where the
@@ -363,6 +415,139 @@ Decisions taken from the designs, all worth confirming:
   shops send there, so most pieces show that state.
 - **Delivery windows are shown as a span** ("Arrives in 12–14 days") against the single committed
   window the feature list describes. Confirm whether the creator commits to a range or one date.
+
+### Creator log-in (2026-11-19)
+
+| Route | Screen | States built |
+|---|---|---|
+| `/studio/login` | 20 (way in) | default, field validation, wrong password with tries left (5, then a 15-minute pause), offline, submitting; "Keep me logged in" off keeps the session for this browser session only |
+| `/studio/login/verify` | — | 6-digit code to the masked phone, paste and autofill, resend countdown, wrong code with tries left, used up after 3 with "Send a new code", send by email instead, "Wrong number?" help, trust this computer for 30 days |
+| `/studio` | 20 (setup) | "Welcome back" checklist: steps left, minutes left, progress, done / next / to-do steps; a buyer-only account sees "No shop on this account yet"; signed out goes to `/studio/login` |
+| `/studio/dashboard` | 20 | getting ready (setup or in review: banner, "While you wait" checklist, ₦0, drafts, shop link with copy), just opened (no orders yet, live products), loading skeleton, open (needs you today, withdraw, pending, orders, views, sales chart, orders in progress, best sellers, latest reviews), urgent (red banner, auto-cancel / case / late cards, late orders), date range menu, notifications (filters, unread, mark all read), account menu, paused (still to finish, saved while paused, new followers, Reopen now), offline (banner, faded figures, withdraw off) |
+| `/studio/notifications` | — | grouped Today / Yesterday / Earlier, unread tint and dot, one action per unread item (Review, Open case, View, Reply), filters with unread counts (kept in `?show=`), "N unread in Money", mark all as read, all caught up; the header bell shows the unread count and a dropdown of the latest five |
+| `/studio/notifications/settings` | — | push / SMS / WhatsApp / email per topic, new orders and problems locked on, tips by push or email only, "Saved — you won't get emails for reviews" toast, quiet hours on/off with times (same time twice is refused), where we reach you with Change |
+| `/creator/[handle]` (own shop) | 20 | signed-in creator on their own storefront: "the way buyers see it" bar with market switch, Edit shop, Back to studio; Follow replaced by "Follow · it's your shop"; shop photo and banner |
+| marketplace header | 20 | "You're shopping as Fatima — same login…" bar with orders waiting and Back to studio, on every marketplace page for a signed-in creator |
+| `/studio/settings` | — | Shop profile (photo and banner pickers, name, link with checks, craft, place, story, live preview, "Changing your name" note); Holiday mode (pause now or from a date, back-on date, message, placed-orders warning, buyers' preview, scheduled and paused states, reopen); Shipping and Policies are holding tabs |
+| `/studio/payouts` | 19 | account with name-matches-ID, facts, recent payouts, why the name matters, mobile money; notice while payouts are paused after a change |
+| `/studio/payouts/change` | 19 | bank or mobile money, account number with name check, business-name mismatch, texted code, 24-hour payout pause after saving |
+| `/studio/earnings/withdraw` | — | amount with chips and checks, account, fee, code for over ₦200,000 on an untrusted computer, sent (reference, receipt via print), bank refusing (`?demo=bank-down`: retry, another account, leave it), paused after an account change, offline |
+| `/studio/help` | — | search with top answer, six topics, talk to us, open cases |
+| `/studio/messages` | 24 | second pass: one conversation per buyer; All / Unread / Needs reply / Archived with counts, needs-reply banner, loading, empty state; search across names, orders and words with highlights and a no-match state; order card (job sheet or review), several orders as chips with "Replying about"; day headings, progress photos, buyer photos (full size, save to job sheet, download); saved replies above the box; photo uploads with progress; phone numbers caught before sending (send without it, or edit); not sent with retry or delete (`?demo=drop`); waiting for connection offline; request to pay outside FITS with a ready reply and Report this; reported (under review); archive with undo, move to inbox; closed after 30 days; mute, mark as unread |
+| `/studio/messages/replies`, `/away`, `/report` | 24 | saved replies (edit, add, delete, reorder by drag or arrows, first four show, {name}); away reply (on/off, dates from holiday mode, message, after hours, buyer preview); report a conversation (reasons, note, mute) |
+| `/studio/logged-out` | — | logged out with the shop still open, log in again, log out on all devices |
+| sidebar Copy | — | copies the shop link, "✓ Copied" in the sidebar, Share your shop dialog (WhatsApp, Instagram, Facebook, QR code) |
+| `/studio/orders` | 23 | To accept / Making / Ready to ship / Shipped / Done with counts, loading skeleton, first-order empty state, filters (due this week, custom size, abroad, in Nigeria, has a message; Done: paid, cancelled, refunded with the month's total), search across all tabs with no-match help, print job sheets, holiday mode |
+| `/studio/orders/[id]` | 23 | new order (spec, note, dates, accept, ask a question, decline); multi-piece (accept both or only one); just accepted; being made (progress photos and the buyer's reply, change request, running late); new date asked with 24h answer clock, then happy to wait (`?demo=wait`), no answer (`?demo=noanswer`) or cancelled (`?demo=cancel`); ready; shipped with tracking; delivered with the payout clock; paid with review and public reply (edit, delete), receipt, share review; declined; cancelled by the buyer; offline with photos and messages waiting to send |
+| `/studio/orders/[id]/…` | 23 | `decline` (reasons, tip), `photo` (upload progress, line for the buyer, post to feed, saved offline), `new-date` (+2/+4/+7 or a date, reason, note), `change` (same price, extra amount with the buyer's currency, keep as ordered), `ship` (parcel, pickup or drop-off, waybill, sealed-parcel photo, handed over; `?demo=courier-down`, `?demo=missed`), `pickup` (move the slot), `messages`, `question`, `receipt`, `job-sheet` |
+| `/studio/orders/job-sheets` | 23 | printable sheets for every order being made |
+| `/studio/products` | 21 | Live table (price and what you keep, stock or making time, views, saves, orders, live switch, row menu), sort, loading, low-stock warning, search across tabs with a no-match state (see deleted, add it as a new piece); In review (new piece, or a change while the live version stays on sale), Sent back with the review note, Drafts with progress, Paused, Sold out, Deleted (restore for 30 days, via `?tab=deleted`); select several to change making time or price by %, pause or delete (pieces with open orders are kept) with undo |
+| `/studio/products/[id]` | 21 | live switch, views / saved / orders / rating, 30-day views and saves chart, latest review, edit, see as a buyer, duplicate, stock, pause, delete |
+| `/studio/products/[id]/…` | 21, 22 | `edit` (Photos with cover and reorder, Details, Sizes and colours, Price with what you keep and the savers note, Making time, Shipping; unsaved-changes bar; leave warning with save and leave, keep as draft for 7 days, discard; photos, title and description go to review, the rest is instant; offline saves on the device; drafts send for review once complete), `preview` (buyer's page with prices per country), `stock`, `sold-out` (add stock, make to order, keep sold out), `pause` (reason, bring back on a date), `delete` (blocked while an order is open) |
+| `/studio/posts` | 34 | Live grid (video or photos, pinned, views, likes, saves, orders), sort, loading, first-post empty state; In review, Sent back (with the review note, and posts removed by FITS), Drafts, Scheduled (change time, post now); warning and card badge when a tagged piece is paused or sold out |
+| `/studio/posts/new` and `/studio/posts/[id]/…` | 34 | `new` (making-of, new piece, back in stock, your studio), `media` (video upload with progress that carries on across steps, trim to 60 seconds, cover frame, sound; photos; upload stopped with try again, Wi-Fi later, another video — `?demo=drop`), `caption` (no links, numbers or WhatsApp; tagged pieces; craft tags), `pieces` (search, up to 4, drafts can't be tagged), `preview` (feed card with prices per country), `when` (after approval or a chosen time in UK time with the Nigeria time, pin, tell followers, WhatsApp link; offline: saved and sent on reconnect), `sent`, `edit` (caption goes to review, pieces instant; resend a sent-back post), `hide` (out of the feed or everywhere), `delete` (with undo) |
+| `/studio/posts/[id]` | 34 | just approved (live banner, first numbers, share link); full numbers (views, likes and saves, new followers, orders and money, views by day, pieces tapped, where viewers are; pin or unpin, share, hide or show again, delete); taken down by FITS with the rule and an appeal |
+| `/studio/earnings` | 19 (part) | Overview (paid to you, paying today, held, paid by month, next payouts), a month, this year, last 30 days or chosen dates (closed month: paid, sales before fees, fees and refunds, top pieces), loading, first-payout explainer; Held (worked out from the live orders, frozen case with `?demo=case`), Payouts (`?demo=returned` with try again / another account, `?demo=holiday`), All money in and out (payouts, refunds, adjustments; CSV download; empty month), Statements; `?demo=noaccount`, `?demo=checking` (also real after a payout account change), `?demo=first`, offline |
+| `/studio/earnings/[entry]`, `/statement/[month]`, `/fees` | 19 (part) | payout receipt (buyer abroad: pounds, duty, rate on the day), refund and adjustment pages, printable monthly statement, fees calculator with commission by category |
+| `/studio/register`, `/verification`, `/reviews` | 17–23 | **holding pages** with the studio sidebar until their designs arrive |
+
+- **Demo creators:** `fatimabello@gmail.com` / `beadskano26` is part-way through setup (profile and
+  identity done, fee next). `tunde.adeyemi@gmail.com` / `adirestudio7` has a finished, open shop and
+  lands on the dashboard.
+- **The log-in code is always `246810`** until an SMS provider is wired up. A trusted computer skips
+  it next time.
+- **The code is asked of every creator on a new device.** The design's reason ("Your shop has payouts
+  attached") only shows when payouts are set up; otherwise it says the shop is linked to this login.
+- **Routes are `/studio/login…`, not `/login…`** as the design's address bar shows, so the buyer log-in
+  stays as it is. "Back to sell.fits.ng" and "Open a shop" go to `/creators` until a sell landing exists.
+- **The panel photos are cut from the design file** (`public/studio/`). Swap in the originals when
+  available.
+- **Which dashboard shows comes from the shop's stage.** Fatima is in setup, so "Skip to my studio"
+  shows "Get your shop ready" with a finish-setup banner (the design's banner is for a shop in
+  review). Tunde's shop opened today. `?demo=review|new|open|urgent|paused|loading|offline` on
+  `/studio/dashboard` shows each designed state; the busy ones only for a shop with orders (Fatima).
+  "Reopen now" really reopens the shop on this device; going offline really shows the offline state.
+- **The date range menu lists Today, Last 7 days, Last 30 days, Last 90 days, This year.** The design
+  shows only the first and last; the middle three are a guess. Figures for each are demo numbers.
+- **Product photos are cut from the design file** (`public/studio/`), and the bridal set reuses the
+  collar photo.
+- **The top bar stays above the sidebar.** The dashboard export has no header, but its notification
+  and account menus hang from one.
+- **"What we check"** opens a short list (ID matches the payout name, own photos, prices and delivery
+  times filled in). That list is not in the designs; confirm it.
+- **Copy names people instead of "her" and "she's"** ("Send Ifeoluwa a new date", "Amara is
+  refunded"). Buyer review text is kept word for word.
+- **Notification filter counts are counted, not copied.** The design shows Orders 2 and Shop 1; with
+  Amara's message filed under Orders the page shows Orders 3 and no count on Shop. Filters with nothing
+  unread show no number, including after "Mark all as read" (the caught-up design still shows them).
+- **The header dropdown keeps four filters**, so reviews show under Shop there; the full page has a
+  Reviews filter.
+- **Notification settings and read state are held on this device** until there is a backend.
+  "Change" under Where we reach you goes to the account security settings.
+- **Fatima's demo is a mix.** Her login and setup screens show a shop still being set up, while her
+  notifications and the `?demo=` dashboards show a busy, open shop. The sidebar follows her real
+  stage, so it says "Setting up" on the notifications pages.
+- **Payout stand-ins:** account `0690112734` comes back as BELLO TEXTILES LTD (the mismatch); any other
+  10 digits come back in the creator's own name. The code is `246810`. Withdrawals take ₦ off the
+  dashboard on this device; `?demo=bank-down` makes the bank refuse the first try.
+- **"Log out on all devices"** can only forget the trusted computers on this device until there is a
+  server. "WhatsApp us", "Chat here" and "Email support" say the support lines aren't connected yet.
+- **QR code** in Share your shop says a printable code is coming; there's no QR generator in the app.
+  Instagram opens profile settings, since Instagram has no share link.
+- **The storefront keeps the catalogue's own pieces** (colour tiles) rather than the design's five
+  photographed ones; the shop photo and banner are the design's.
+- **Holiday dates drive the shop's state:** a pause from a later date starts by itself on that day,
+  and the shop reopens on the back-on date.
+- **Earnings and Withdraw disagree.** The earnings designs pay automatically ("no need to withdraw"),
+  while the account-menu designs have a Withdraw screen and the dashboard a Withdraw button. Both are
+  built; one needs to go.
+- **Earnings history is a fixed record** (Aug–Nov) with four paid orders added to the orders data
+  (FT-20384, FT-20359, FT-20349, FT-20301) so receipts can open their order. What's held is worked out
+  from the live orders, so it changes as orders move; orders paid on this device join as paying today.
+- **Payout account follows Payout details** (GTBank ••21 in the demo), not the design's Moniepoint ••21.
+- **The design's July statement is left out**, since the period menu says August was the first month.
+- **Abroad payouts use the rate on the day the buyer paid** (₦2,400 in the design), so the earnings
+  figures don't match the ₦2,049 used for price previews elsewhere. One rate source is needed.
+- **Posts are kept on this device.** Counts come from Fatima's 11 demo posts (6 live) rather than the
+  design's 14. Posts sent for review are approved after 45 seconds; caption changes clear after 45
+  seconds. Video uploads are simulated (progress, `?demo=drop` stops at 72%); a chosen video plays in
+  the previews for that visit only, and the cover is picked from stand-in frames rather than the video.
+- **Post data differs from the design where it would contradict itself:** the scheduled post is set
+  for 29 Nov so it's still in the future; the removed "Bridal set" is listed under Sent back with a
+  "See why" link, since the design doesn't show where taken-down posts live; "Back in stock: brass
+  hoops" is a live post so the hide screen has something to hide.
+- **The paused-piece warning on Posts follows the real piece state:** pause the coral collar in
+  Products and the warning and card badges appear.
+- **Products are kept on this device.** Counts come from Fatima's 11 demo pieces (5 live) rather than
+  the design's 24. Pieces sent for review are approved after 45 seconds, and changes in review clear
+  after 45 seconds, standing in for the review team. Photos added are shrunk and kept on the device.
+- **Product data differs from the design where it would contradict itself:** the paused piece is a
+  separate "Coral layered necklace" (the design pauses the live collar), Brass hoop earrings are sold
+  out only (the design lists them live as well), and the piece in review is "Brass collar, twisted"
+  because "Brass collar, plain" already has an order.
+- **"Pause this piece" from a declined order** now opens the pause page with "Out of materials" picked.
+- **"+ Add a piece" opens a blank draft in the editor**; the add flow itself isn't in the designs.
+- **Similar-price range on the Price tab is worked out from the piece's own price** until there's
+  market data.
+- **Messages are kept on this device.** Order pages' Messages and Question screens read and write the
+  same conversations as the inbox. The sidebar count is conversations unread or waiting on a reply, so
+  opening Ifeoluwa's thread takes it from 3 to 2.
+- **Messages data differs from the design where it would contradict the orders data:** Zainab's order
+  is still ready to ship, Kemi's is delivered (so her thread stays open) and Tolu's archived, closed
+  thread shows the 30-day rule. Ngozi's second order is FT-20402 rather than an earrings order.
+- **Away reply has its own page** at `/studio/messages/away`, linked from Saved replies; the design
+  doesn't show how it's reached.
+- **Help's open case** is a fixed demo case until cases come from a service.
+- **Order clocks are shortened for the demo:** a handed-over parcel is delivered after 45 seconds and
+  paid out after 90; a new date asked on the device is accepted by the buyer after 30 seconds.
+- **Order figures are counted from the demo orders** (8 open, 3 to accept…) rather than the design's
+  14 and 2. Commission is 8% throughout, as the designs show for jewellery.
+- **The barcode on the waybill is drawn by the app**, not the courier's real label.
+- **The calendar for new dates follows the designs' late-October dates**, not today's.
+- **Holiday mode now lists orders still open while away** and has the pre-order switch from the
+  orders designs, inside the existing Shop settings tab rather than a separate page.
+- **Fatima's catalogue shop is already live** in the marketplace data while her studio says it isn't
+  open yet. The two demos don't share state.
 
 ## 6. Build approach
 

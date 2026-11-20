@@ -1,4 +1,4 @@
-import type { CartLine } from "@/components/marketplace/ShopperProvider";
+import type { BuyerCase, CartLine } from "@/components/marketplace/ShopperProvider";
 import type { DayWindow } from "@/lib/delivery";
 
 // Screens 11 and 13: what has happened to each parcel of an order. Times are
@@ -8,7 +8,7 @@ import type { DayWindow } from "@/lib/delivery";
 /** A moment, counted in days from the day the order was placed. */
 export type Stamp = { day: number; time?: string };
 
-export type MakerUpdate = { at: Stamp; text: string; tones: string[] };
+export type MakerUpdate = { at: Stamp; text: string; tones: string[]; title?: string };
 export type TrackingEvent = { at: Stamp; text: string };
 export type Review = { stars: number; text: string };
 
@@ -40,11 +40,25 @@ export type Stage = { milestones: Milestones } & (
   | { kind: "shipped"; tracking: string; events: TrackingEvent[]; eta: Stamp }
   | { kind: "delivered" }
   | { kind: "problem"; reason: string; at: Stamp }
-  | { kind: "confirmed"; confirmedAt: Stamp; review?: Review }
+  | {
+      kind: "confirmed";
+      confirmedAt: Stamp;
+      review?: Review;
+      /** Kept the piece and took part of the money back to settle a case. */
+      partialRefund?: number;
+      /** Closed a case to get here. */
+      caseId?: string;
+    }
   /** No message means the creator did not reply within 48 hours. */
   | { kind: "declined"; at: Stamp; message?: string }
-  | { kind: "cancelled"; at: Stamp }
+  | { kind: "cancelled"; at: Stamp; caseId?: string }
 );
+
+/** A message in a buyer and creator's conversation about one parcel. */
+export type DemoMessage = { from: "buyer" | "creator"; at: Stamp; text: string };
+
+/** A case already under way on a demo parcel. */
+export type DemoCase = Omit<BuyerCase, "openedAt"> & { openedAt: Stamp };
 
 export type DemoOrder = {
   id: string;
@@ -53,6 +67,9 @@ export type DemoOrder = {
   lines: Omit<CartLine, "key">[];
   /** Keyed by creator slug — one parcel per creator. */
   stages: Record<string, Stage>;
+  /** Conversations, keyed by creator slug. Maker updates join them as photo messages. */
+  messages?: Record<string, DemoMessage[]>;
+  cases?: Record<string, DemoCase>;
 };
 
 /** The mock account whose purchase history is filled in. */
@@ -89,16 +106,19 @@ export const demoOrders: DemoOrder[] = [
         updates: [
           {
             at: { day: 1, time: "16:30" },
+            title: "Your cloth is chosen",
             text: "Measurements look good. Cloth is cut and tied for the first dip.",
             tones: ["bg-[#E7DCC8]", "bg-[#6E2434]"],
           },
           {
             at: { day: 2, time: "18:05" },
+            title: "Into the indigo",
             text: "First dye bath done — it comes out green and turns blue in the air.",
             tones: ["bg-[#2C3E6B]", "bg-[#1F2A5C]"],
           },
           {
             at: { day: 4, time: "17:40" },
+            title: "Second dye bath done",
             text: "The second dye bath is done and drying. I've lengthened the sleeves by 3cm as you asked — cutting starts on Friday.",
             tones: ["bg-[#C9AE8E]", "bg-[#6E2434]"],
           },
@@ -119,6 +139,23 @@ export const demoOrders: DemoOrder[] = [
         ],
         eta: { day: 7 },
       },
+    },
+    messages: {
+      "yinka-adeyemi": [
+        {
+          from: "buyer",
+          at: { day: 0, time: "09:40" },
+          text: "Hi Yinka — could the sleeves be a little longer than standard? My arms are long for my height.",
+        },
+        {
+          from: "creator",
+          at: { day: 0, time: "11:15" },
+          text: "Of course. I'll add 3 cm and use your saved measurements for everything else.",
+        },
+      ],
+      "kofi-ampah-studio": [
+        { from: "creator", at: { day: 2, time: "14:20" }, text: "Sent with DHL this afternoon. The tracking number is on your order." },
+      ],
     },
   },
   {
@@ -250,6 +287,42 @@ export const demoOrders: DemoOrder[] = [
         milestones: {},
         at: { day: 1, time: "09:10" },
         message: "I'm sorry — the ebony block split while I was carving, and I won't send a piece that might crack.",
+      },
+    },
+  },
+  {
+    id: "FT-20198",
+    placedDaysAgo: 21,
+    placedTime: "18:25",
+    lines: [{ productId: "woven-sandals", size: "UK 5", measurements: null, colour: null, note: "", qty: 1 }],
+    stages: {
+      "kwame-osei": {
+        kind: "delivered",
+        milestones: {
+          accepted: { day: 0, time: "20:10" },
+          done: { day: 11, time: "16:00" },
+          shipped: { day: 12, time: "09:30" },
+          delivered: { day: 17, time: "13:05" },
+        },
+      },
+    },
+    messages: {
+      "kwame-osei": [
+        {
+          from: "creator",
+          at: { day: 18, time: "16:40" },
+          text: "I'm sorry they're tight. We can offer a full refund if you post them back — the label is free.",
+        },
+      ],
+    },
+    cases: {
+      "kwame-osei": {
+        id: "PR-3091",
+        reason: "fit",
+        openedAt: { day: 18, time: "10:15" },
+        note: "Both sandals pinch across the toes. I ordered a UK 5, which is my usual size.",
+        photos: 2,
+        prefer: "full",
       },
     },
   },

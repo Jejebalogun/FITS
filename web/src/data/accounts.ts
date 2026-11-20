@@ -7,6 +7,8 @@ export type Account = {
   /** Month the account was created, as the sign-up conflict card shows it. */
   joined: string;
   isCreator: boolean;
+  /** Shown in greetings; the studio uses the first word. */
+  name?: string;
 };
 
 export const accounts: Account[] = [
@@ -21,6 +23,15 @@ export const accounts: Account[] = [
     password: "adirestudio7",
     joined: "January",
     isCreator: true,
+    name: "Tunde Adeyemi",
+  },
+  {
+    // A creator part-way through shop setup, for the studio log-in screens.
+    email: "fatimabello@gmail.com",
+    password: "beadskano26",
+    joined: "October",
+    isCreator: true,
+    name: "Fatima Bello",
   },
 ];
 

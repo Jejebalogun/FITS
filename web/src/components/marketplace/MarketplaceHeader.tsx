@@ -8,6 +8,7 @@ import HeaderAccount from "@/components/marketplace/HeaderAccount";
 import HeaderSearch from "@/components/marketplace/HeaderSearch";
 import ShipToSelector from "@/components/marketplace/ShipToSelector";
 import { useShopper } from "@/components/marketplace/ShopperProvider";
+import CreatorBar from "@/components/studio/CreatorBar";
 import { categories, type CategorySlug } from "@/data/marketplace";
 
 type MarketplaceHeaderProps = {
@@ -28,6 +29,7 @@ export default function MarketplaceHeader({
 
   return (
     <header className="bg-forest-deep">
+      <CreatorBar />
       {/* Top bar */}
       <div className="mx-auto flex w-full max-w-[90rem] items-center gap-6 px-6 py-4">
         <Link href="/" aria-label="FITS — home" className="shrink-0">

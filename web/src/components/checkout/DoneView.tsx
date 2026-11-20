@@ -28,7 +28,7 @@ export default function DoneView({ orderId }: { orderId?: string }) {
           </PanelBody>
           <div className="mt-7 flex flex-wrap gap-3">
             <PanelAction href="/shop">Back to the shop</PanelAction>
-            <PanelAction variant="secondary" href="/help/contact">
+            <PanelAction variant="secondary" href="mailto:help@fits.ng">
               Get help
             </PanelAction>
           </div>
@@ -45,6 +45,7 @@ export default function DoneView({ orderId }: { orderId?: string }) {
   return (
     <CheckoutShell
       step="done"
+      orderId={order.id}
       summary={<OrderSummary summary={summary} market={market} from={placedAt} />}
     >
       <span

@@ -10,11 +10,14 @@ export default function OrderSummary({
   market,
   /** Shown instead of the market total when paying in another currency. */
   payingIn,
+  giftCard = 0,
   from,
 }: {
   summary: CartSummary;
   market: Market;
   payingIn?: { amount: number; market: Market };
+  /** Gift card balance taken off, in the market's currency. */
+  giftCard?: number;
   /** Arrival dates count from here: today while buying, the order date after. */
   from?: Date;
 }) {
@@ -81,15 +84,16 @@ export default function OrderSummary({
         {summary.hasDuty && (
           <Row label="Import duty and VAT, paid now" value={money(summary.duty)} />
         )}
+        {giftCard > 0 && <Row label="Gift card" value={`−${money(giftCard)}`} />}
       </dl>
 
       <div className="mt-5 border-t border-forest/10 pt-5">
         <div className="flex items-baseline justify-between">
-          <span className="text-lg font-semibold text-forest">Total</span>
+          <span className="text-lg font-semibold text-forest">{giftCard > 0 ? "To pay" : "Total"}</span>
           <span className="font-display text-3xl text-forest">
             {payingIn
               ? formatAmount(payingIn.amount, payingIn.market)
-              : money(summary.total)}
+              : money(Math.max(0, Math.round((summary.total - giftCard) * 100) / 100))}
           </span>
         </div>
         <p className="mt-1 text-sm text-forest/60">

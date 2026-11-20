@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo_Black, Inter, Space_Mono } from "next/font/google";
 
+import AccountSeed from "@/components/account/AccountSeed";
 import { SessionProvider } from "@/components/auth/SessionProvider";
 import { ShopperProvider } from "@/components/marketplace/ShopperProvider";
 import "./globals.css";
@@ -39,7 +40,10 @@ export default function RootLayout({
         {/* Signed-in state is read on every page, marketing and marketplace alike. */}
         <SessionProvider>
           {/* Held above the pages so the cart count does not reset on navigation. */}
-          <ShopperProvider>{children}</ShopperProvider>
+          <ShopperProvider>
+            <AccountSeed />
+            {children}
+          </ShopperProvider>
         </SessionProvider>
       </body>
     </html>

@@ -10,7 +10,7 @@ import {
 } from "react";
 
 import type { MarketCode } from "@/data/markets";
-import type { Address } from "@/lib/checkout";
+import type { Address, CardBrand } from "@/lib/checkout";
 
 const STORAGE_KEY = "fits.shopper";
 
@@ -37,14 +37,68 @@ export type CartLine = {
 
 export type NewCartLine = Omit<CartLine, "key" | "qty">;
 
+export type ReviewAspects = {
+  fit: number;
+  quality: number;
+  communication: number;
+  onTime: number;
+};
+
+export type ParcelReview = {
+  stars: number;
+  text: string;
+  title?: string;
+  aspects?: ReviewAspects;
+  /** Photos are counted, not stored: there is nowhere to upload them yet. */
+  photos?: number;
+  at?: string;
+};
+
+/** Something the buyer sent the creator. Replies would come from the backend. */
+export type SentMessage = { text: string; at: string; photo?: boolean };
+
+export type CaseReason = "fit" | "described" | "damaged" | "wrong" | "missing-part" | "never-came";
+export type CaseRemedy = "fix" | "partial" | "full";
+
+/** One measurement the buyer checked against what they asked for. */
+export type MeasurementCheck = { field: string; asked: string; measured: string };
+
+/**
+ * A problem the buyer reported. Only the buyer's own steps are kept here; what
+ * the creator, FITS and the courier do in between is worked out from the times.
+ */
+export type BuyerCase = {
+  id: string;
+  reason: CaseReason;
+  openedAt: string;
+  note: string;
+  photos: number;
+  checks?: MeasurementCheck[];
+  prefer?: CaseRemedy;
+  /** Which of the creator's two offers the buyer took. */
+  accepted?: { option: 0 | 1; at: string };
+  askedFitsAt?: string;
+  /** Return label downloaded, or a collection booked. */
+  sentBackAt?: string;
+  fixConfirmedAt?: string;
+  reopened?: { reason: string; note: string; photos: number; at: string };
+  /** A missing parcel was found after all. */
+  turnedUpAt?: string;
+  added?: { text: string; at: string }[];
+};
+
 /** What the buyer has done about one parcel of an order. */
 export type ParcelUpdate = {
   confirmedAt?: string;
-  review?: { stars: number; text: string };
+  review?: ParcelReview;
   /** Agreed to the creator's later date. */
   waited?: boolean;
   cancelledAt?: string;
+  cancelReason?: string;
+  /** From the first build's inline report; read as a case for older saved state. */
   problem?: { reason: string; note: string; at: string };
+  case?: BuyerCase;
+  messages?: SentMessage[];
 };
 
 /** What was bought, kept so the confirmation and order pages can show it. */
@@ -71,6 +125,89 @@ export type SavedList = {
   /** Anyone with the link can see it. Prices show; the owner's sizes never do. */
   shared: boolean;
   productIds: string[];
+  /** Friends can buy from it as a gift; bought pieces show as taken. */
+  giftable?: boolean;
+  /** Show the owner's size (never their measurements) to whoever opens it. */
+  showSizes?: boolean;
+  /** Pieces someone bought from the list as a gift. */
+  bought?: string[];
+  /** How many people the link has been sent to, for the list's subtitle. */
+  sharedWith?: number;
+  /** A line for whoever opens it: "Birthday is 22 Nov." */
+  note?: string;
+};
+
+// --- Account: what lives behind the sidebar --------------------------------------
+
+export type MeasureField = "bust" | "waist" | "hips" | "shoulder" | "arm" | "insideLeg" | "height" | "shoe";
+export type Fit = "close" | "regular" | "relaxed";
+
+/** Someone's measurements, always held in centimetres; shoe size as written. */
+export type MeasureProfile = {
+  id: string;
+  /** "Me" for the account holder's own. */
+  name: string;
+  relation?: string;
+  values: Partial<Record<MeasureField, string>>;
+  fit: Fit;
+  updatedAt?: string;
+  /** A link sent for them to fill in their own. */
+  invite?: { contact: string; note: string; sentAt: string };
+};
+
+/** A card as Stripe would describe it back to us: never the number itself. */
+export type SavedCard = {
+  id: string;
+  brand: Exclude<CardBrand, null>;
+  last4: string;
+  /** "09/29" */
+  expiry: string;
+  /** The bank, where the card number says which. */
+  issuer?: string;
+  isDefault: boolean;
+  addedAt: string;
+};
+
+export type GiftCardDesign = "forest" | "clay" | "adire";
+
+export type SentGiftCard = {
+  id: string;
+  code: string;
+  amountGBP: number;
+  design: GiftCardDesign;
+  toName: string;
+  toEmail: string;
+  message: string;
+  /** When the email goes out. */
+  sendAt: string;
+  boughtAt: string;
+  paidWith: string;
+};
+
+export type Channel = "email" | "push" | "sms";
+export type NotificationTopic = "orders" | "messages" | "follows" | "priceDrops" | "editorial";
+export type NotificationPrefs = Record<NotificationTopic, Partial<Record<Channel, boolean>>>;
+
+export type AccountData = {
+  /** The demo account's history has been filled in on this device. */
+  seeded?: boolean;
+  profiles?: MeasureProfile[];
+  unit?: "cm" | "in";
+  cards?: SavedCard[];
+  /** Gift card money to spend, in pounds. */
+  giftBalanceGBP?: number;
+  giftsSent?: SentGiftCard[];
+  redeemed?: string[];
+  prefs?: NotificationPrefs;
+  personalised?: boolean;
+  phone?: string;
+  googleLinked?: boolean;
+  /** Other devices were signed out. */
+  signedOutElsewhere?: boolean;
+  dataRequestedAt?: string;
+  /** Followed creators whose new pieces don't send a notification. */
+  quietCreators?: string[];
+  passwordChangedAt?: string;
 };
 
 type ShopperState = {
@@ -90,6 +227,7 @@ type ShopperState = {
   orders: PlacedOrder[];
   /** Keyed `${orderId}/${creatorSlug}`. */
   parcelUpdates: Record<string, ParcelUpdate>;
+  account: AccountData;
 };
 
 const emptyState: ShopperState = {
@@ -103,6 +241,7 @@ const emptyState: ShopperState = {
   addresses: [],
   orders: [],
   parcelUpdates: {},
+  account: {},
 };
 
 type ShopperContextValue = ShopperState & {
@@ -132,6 +271,13 @@ type ShopperContextValue = ShopperState & {
   /** Records the order and takes its lines out of the cart. */
   placeOrder: (order: PlacedOrder) => void;
   updateParcel: (orderId: string, creatorSlug: string, patch: ParcelUpdate) => void;
+  removeAddress: (addressId: string) => void;
+  updateList: (listId: string, patch: Partial<Omit<SavedList, "id">>) => void;
+  /** Puts an unsaved piece back, in the lists it was in. */
+  restoreSaved: (productId: string, listIds: string[]) => void;
+  updateAccount: (change: (account: AccountData) => AccountData) => void;
+  /** Fills in what's empty; never replaces what the buyer has done. */
+  seedIfEmpty: (seed: Partial<Pick<ShopperState, "saved" | "lists" | "following" | "addresses">> & { account: AccountData }) => void;
 };
 
 function toggled(items: string[], item: string, on?: boolean) {
@@ -355,6 +501,62 @@ export function ShopperProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const removeAddress = useCallback((addressId: string) => {
+    setState((current) => {
+      const removed = current.addresses.find((item) => item.id === addressId);
+      let addresses = current.addresses.filter((item) => item.id !== addressId);
+      // The default can't disappear: the next one takes over.
+      if (removed?.isDefault && addresses.length) {
+        addresses = addresses.map((item, index) => ({ ...item, isDefault: index === 0 }));
+      }
+      return { ...current, addresses };
+    });
+  }, []);
+
+  const updateList = useCallback((listId: string, patch: Partial<Omit<SavedList, "id">>) => {
+    setState((current) => ({
+      ...current,
+      lists: current.lists.map((list) => (list.id === listId ? { ...list, ...patch } : list)),
+    }));
+  }, []);
+
+  const restoreSaved = useCallback((productId: string, listIds: string[]) => {
+    setState((current) => ({
+      ...current,
+      saved: toggled(current.saved, productId, true),
+      lists: current.lists.map((list) =>
+        listIds.includes(list.id) ? { ...list, productIds: toggled(list.productIds, productId, true) } : list,
+      ),
+    }));
+  }, []);
+
+  const updateAccount = useCallback((change: (account: AccountData) => AccountData) => {
+    setState((current) => ({ ...current, account: change(current.account ?? {}) }));
+  }, []);
+
+  const seedIfEmpty = useCallback<ShopperContextValue["seedIfEmpty"]>((seed) => {
+    setState((current) => {
+      if (current.account?.seeded) return current;
+      const account = current.account ?? {};
+      const fill = <T,>(mine: T | undefined, theirs: T | undefined) =>
+        mine === undefined || (Array.isArray(mine) && mine.length === 0) ? theirs : mine;
+      return {
+        ...current,
+        saved: current.saved.length ? current.saved : (seed.saved ?? []),
+        lists: current.lists.length ? current.lists : (seed.lists ?? []),
+        following: current.following.length ? current.following : (seed.following ?? []),
+        addresses: current.addresses.length ? current.addresses : (seed.addresses ?? []),
+        account: {
+          ...seed.account,
+          ...Object.fromEntries(Object.entries(account).filter(([, value]) => value !== undefined)),
+          profiles: fill(account.profiles, seed.account.profiles),
+          cards: fill(account.cards, seed.account.cards),
+          seeded: true,
+        },
+      };
+    });
+  }, []);
+
   const value = useMemo<ShopperContextValue>(
     () => ({
       ...state,
@@ -378,6 +580,11 @@ export function ShopperProvider({ children }: { children: React.ReactNode }) {
       saveAddress,
       placeOrder,
       updateParcel,
+      removeAddress,
+      updateList,
+      restoreSaved,
+      updateAccount,
+      seedIfEmpty,
     }),
     [
       state,
@@ -398,6 +605,11 @@ export function ShopperProvider({ children }: { children: React.ReactNode }) {
       saveAddress,
       placeOrder,
       updateParcel,
+      removeAddress,
+      updateList,
+      restoreSaved,
+      updateAccount,
+      seedIfEmpty,
     ],
   );
 

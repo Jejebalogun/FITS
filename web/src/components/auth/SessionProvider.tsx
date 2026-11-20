@@ -27,7 +27,8 @@ type SessionContextValue = {
    * avoid announcing that as fact.
    */
   ready: boolean;
-  signIn: (email: string) => void;
+  /** `remember: false` keeps the session for this browser session only. */
+  signIn: (email: string, options?: { remember?: boolean }) => void;
   signOut: () => void;
 };
 
@@ -39,7 +40,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
+      const stored =
+        window.localStorage.getItem(STORAGE_KEY) ??
+        window.sessionStorage.getItem(STORAGE_KEY);
       if (stored) setUser(JSON.parse(stored) as SessionUser);
     } catch {
       // Blocked or corrupt storage just means signed out.
@@ -47,7 +50,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setReady(true);
   }, []);
 
-  const signIn = useCallback((email: string) => {
+  const signIn = useCallback((email: string, options?: { remember?: boolean }) => {
     const normalised = email.trim().toLowerCase();
     const next: SessionUser = {
       email: normalised,
@@ -55,7 +58,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     };
     setUser(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      const keep = options?.remember ?? true;
+      window.localStorage.removeItem(STORAGE_KEY);
+      window.sessionStorage.removeItem(STORAGE_KEY);
+      (keep ? window.localStorage : window.sessionStorage).setItem(
+        STORAGE_KEY,
+        JSON.stringify(next),
+      );
     } catch {
       // Not persisting still leaves them signed in for this visit.
     }
@@ -65,6 +74,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     try {
       window.localStorage.removeItem(STORAGE_KEY);
+      window.sessionStorage.removeItem(STORAGE_KEY);
     } catch {
       // Nothing to clean up.
     }

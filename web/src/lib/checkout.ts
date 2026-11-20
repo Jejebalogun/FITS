@@ -17,6 +17,8 @@ export type Address = {
   flat: string;
   town: string;
   isDefault: boolean;
+  /** For the courier: "Reception closes 6pm". */
+  note?: string;
 };
 
 export type AddressDraft = Omit<Address, "id" | "isDefault" | "label"> & { label: string };
@@ -85,6 +87,14 @@ const KNOWN_STREETS: Record<string, { street: string; flat?: string; town: strin
     { street: "12 Elm Grove", town: "London" },
     { street: "14 Elm Grove", town: "London" },
     { street: "16 Elm Grove", town: "London" },
+  ],
+  "E14 5AB": [
+    { flat: "Floor 3", street: "1 Canada Square", town: "London" },
+    { flat: "Floor 4", street: "1 Canada Square", town: "London" },
+  ],
+  "SE5 9NR": [
+    { flat: "Flat 4", street: "22 Coldharbour Lane", town: "London" },
+    { flat: "Flat 5", street: "22 Coldharbour Lane", town: "London" },
   ],
   "EC1V 9AB": [
     { flat: "2nd floor", street: "30 Old Street", town: "London" },
