@@ -249,7 +249,7 @@ export default function OrdersList() {
             <Link href="/studio/orders/job-sheets" className="rounded-full border border-forest/20 bg-white px-4 py-2 text-sm font-semibold text-forest-deep hover:border-forest/50">
               Print job sheets
             </Link>
-            <Link href="/studio/settings?tab=holiday" className="rounded-full border border-forest/20 bg-white px-4 py-2 text-sm font-semibold text-forest-deep hover:border-forest/50">
+            <Link href="/studio/settings/holiday" className="rounded-full border border-forest/20 bg-white px-4 py-2 text-sm font-semibold text-forest-deep hover:border-forest/50">
               Holiday mode
             </Link>
           </div>

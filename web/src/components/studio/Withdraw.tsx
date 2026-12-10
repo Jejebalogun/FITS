@@ -8,7 +8,7 @@ import { pause } from "@/data/accounts";
 import { DEMO_LOGIN_CODE, isTrusted, maskPhone } from "@/data/studio";
 import { CODE_ABOVE, MIN_WITHDRAWAL } from "@/data/studio-account";
 import CodeBoxes from "@/components/studio/CodeBoxes";
-import { BankTile } from "@/components/studio/Payouts";
+import { BankTile } from "@/components/studio/settings/Payouts";
 import StudioShell from "@/components/studio/StudioShell";
 import { useStudio, type Withdrawal } from "@/components/studio/useStudio";
 import { useOnline } from "@/lib/use-online";
@@ -26,7 +26,7 @@ export default function Withdraw() {
   const router = useRouter();
   const params = useSearchParams();
   const online = useOnline();
-  const { ready, user, studio, dashboard, account, available, payoutsPausedUntil, addWithdrawal } = useStudio();
+  const { ready, user, studio, dashboard, account, available, pendingPayout, addWithdrawal } = useStudio();
   const [amount, setAmount] = useState<number | null>(null);
   const [step, setStep] = useState<Step>("amount");
   const [code, setCode] = useState("");
@@ -45,7 +45,8 @@ export default function Withdraw() {
   }, [ready, available, amount]);
 
   const value = amount ?? 0;
-  const paused = payoutsPausedUntil > Date.now();
+  // Money keeps going to the old account while a new one waits out its 48 hours.
+  const paused = false;
   const error =
     available < MIN_WITHDRAWAL
       ? "There's nothing to withdraw yet — money arrives here as buyers confirm delivery."
@@ -161,7 +162,7 @@ export default function Withdraw() {
                   <button type="button" onClick={send} className="rounded-full bg-clay px-6 py-3 font-semibold text-cream hover:bg-clay-deep">
                     Retry now
                   </button>
-                  <Link href="/studio/payouts/change" className="rounded-full border border-forest/20 bg-white px-6 py-3 font-semibold text-forest-deep hover:border-forest/50">
+                  <Link href="/studio/settings/payouts/change" className="rounded-full border border-forest/20 bg-white px-6 py-3 font-semibold text-forest-deep hover:border-forest/50">
                     Send to another account
                   </Link>
                   <Link href="/studio/dashboard" className="rounded-full border border-forest/20 bg-white px-6 py-3 font-semibold text-forest-deep hover:border-forest/50">
@@ -174,11 +175,10 @@ export default function Withdraw() {
                 <h1 className="font-display text-3xl text-forest-deep sm:text-4xl">Withdraw to your bank</h1>
                 <p className="mt-2 text-forest/70">Arrives in minutes on most Nigerian banks.</p>
 
-                {paused && (
+                {pendingPayout && (
                   <p className="mt-5 rounded-2xl border border-clay/40 bg-clay-wash/50 px-5 py-4 text-forest/80">
-                    <strong className="font-semibold text-forest-deep">Withdrawals are paused for 24 hours</strong> after a change to your payout
-                    account. You can withdraw again from{" "}
-                    {new Date(payoutsPausedUntil).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", hour12: true })}.
+                    <strong className="font-semibold text-forest-deep">Your new account starts {new Date(pendingPayout.startsAt).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", hour12: true })}.</strong>{" "}
+                    Until then, withdrawals go to the account below.
                   </p>
                 )}
 
@@ -271,7 +271,7 @@ export default function Withdraw() {
                             <p className="font-semibold text-forest-deep">{bankName}</p>
                             <p className="truncate text-sm text-forest/65">{account.holder}</p>
                           </div>
-                          <Link href="/studio/payouts/change" className="font-medium text-forest/80 hover:text-forest">
+                          <Link href="/studio/settings/payouts/change" className="font-medium text-forest/80 hover:text-forest">
                             Change
                           </Link>
                         </div>

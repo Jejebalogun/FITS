@@ -207,7 +207,7 @@ export function AwayReplyPage() {
               <p className="font-medium text-forest-deep">Away reply is {on ? "on" : "off"}</p>
               <p className="text-sm text-forest/60">{dates}</p>
             </div>
-            <Link href="/studio/settings?tab=holiday" className="text-sm font-semibold text-forest-deep hover:text-clay">
+            <Link href="/studio/settings/holiday" className="text-sm font-semibold text-forest-deep hover:text-clay">
               {holiday ? "Change dates" : "Set dates"}
             </Link>
           </div>

@@ -21,7 +21,7 @@ export const SETUP_STEPS: SetupStep[] = [
   { id: "identity", title: "Prove it's you", todo: "NIN and a selfie", minutes: 3, href: "/studio/verification" },
   // The fee amount is still an open question in the spec; ₦5,000 is the design's figure.
   { id: "fee", title: "Verification fee", todo: "₦5,000, one time — card, transfer or USSD", minutes: 2, href: "/studio/verification?step=fee" },
-  { id: "payouts", title: "Where your money goes", todo: "Bank or mobile money in your own name", minutes: 2, href: "/studio/payouts" },
+  { id: "payouts", title: "Where your money goes", todo: "Bank or mobile money in your own name", minutes: 2, href: "/studio/settings/payouts" },
   { id: "review", title: "We review your shop", todo: "Usually 1–2 days", minutes: 0, ours: true },
 ];
 

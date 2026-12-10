@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import ShopSettings from "@/components/studio/ShopSettings";
+import SettingsHub from "@/components/studio/settings/Hub";
 
 export const metadata: Metadata = { title: "Shop settings — FITS Studio" };
 
 export default function Page() {
   return (
     <Suspense>
-      <ShopSettings />
+      <SettingsHub />
     </Suspense>
   );
 }

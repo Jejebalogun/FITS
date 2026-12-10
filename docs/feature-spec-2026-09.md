@@ -425,12 +425,21 @@ Decisions taken from the designs, all worth confirming:
 | `/studio` | 20 (setup) | "Welcome back" checklist: steps left, minutes left, progress, done / next / to-do steps; a buyer-only account sees "No shop on this account yet"; signed out goes to `/studio/login` |
 | `/studio/dashboard` | 20 | getting ready (setup or in review: banner, "While you wait" checklist, ₦0, drafts, shop link with copy), just opened (no orders yet, live products), loading skeleton, open (needs you today, withdraw, pending, orders, views, sales chart, orders in progress, best sellers, latest reviews), urgent (red banner, auto-cancel / case / late cards, late orders), date range menu, notifications (filters, unread, mark all read), account menu, paused (still to finish, saved while paused, new followers, Reopen now), offline (banner, faded figures, withdraw off) |
 | `/studio/notifications` | — | grouped Today / Yesterday / Earlier, unread tint and dot, one action per unread item (Review, Open case, View, Reply), filters with unread counts (kept in `?show=`), "N unread in Money", mark all as read, all caught up; the header bell shows the unread count and a dropdown of the latest five |
-| `/studio/notifications/settings` | — | push / SMS / WhatsApp / email per topic, new orders and problems locked on, tips by push or email only, "Saved — you won't get emails for reviews" toast, quiet hours on/off with times (same time twice is refused), where we reach you with Change |
+| `/studio/notifications/settings` | — | now redirects to `/studio/settings/notifications` |
 | `/creator/[handle]` (own shop) | 20 | signed-in creator on their own storefront: "the way buyers see it" bar with market switch, Edit shop, Back to studio; Follow replaced by "Follow · it's your shop"; shop photo and banner |
 | marketplace header | 20 | "You're shopping as Fatima — same login…" bar with orders waiting and Back to studio, on every marketplace page for a signed-in creator |
-| `/studio/settings` | — | Shop profile (photo and banner pickers, name, link with checks, craft, place, story, live preview, "Changing your name" note); Holiday mode (pause now or from a date, back-on date, message, placed-orders warning, buyers' preview, scheduled and paused states, reopen); Shipping and Policies are holding tabs |
-| `/studio/payouts` | 19 | account with name-matches-ID, facts, recent payouts, why the name matters, mobile money; notice while payouts are paused after a change |
-| `/studio/payouts/change` | 19 | bank or mobile money, account number with name check, business-name mismatch, texted code, 24-hour payout pause after saving |
+| `/studio/settings` | 16 | hub of nine cards with live status (profile 3 of 4, payouts active or changing, ships to N countries, policies set, verification, alerts, holiday, two-step, close), NIN-expiry banner; old `?tab=` links go to the section |
+| `/studio/settings/profile` and `/banner`, `/photo`, `/link` | 16 | banner and photo, name, link that follows the name with taken-link suggestions, story, place, up to three crafts (changes reviewed), "How buyers see it" card, unsaved-changes bar, old link redirects for 90 days; banner editor (drag, zoom, computer and phone previews, too-small photo with Use it anyway — `?demo=small`), photo editor (circle crop, three sizes, remove), change just the link |
+| `/studio/settings/payouts` and `/change`, `/started` | 16 | paid-into account with Change, timing, currency, statements, two-step rows, next payout and money held (from the live orders); change: bank or mobile money, name check, someone else's account (AISHA M. BELLO), texted code with From/To, then the 48-hour wait with "This wasn't me — cancel it" (locks payout changes) |
+| `/studio/settings/shipping` and `/countries`, `/address` | 16 | pickup address, packing time, ships-to switches (Nigeria always on; turning off a country with an open order asks first, otherwise off with undo); add countries (search, couriers and buyer costs, unavailable ones, most-asked-for chips); change pickup address with the booked-pickup note |
+| `/studio/settings/policies` and `/edit` | 16 | custom orders, returns and care with Not set; edit with return-day chips, wording that takes away buyer protection underlined with "Try this instead", preview on a product page, offline save waits and sends when back online |
+| `/studio/settings/verification` and `/upload` | 16 | verified maker card, days left on the NIN slip, upload with the readable check, being checked (done after 45 seconds), badge renewed; `?demo=expired` (orders paused, ID types, WhatsApp help) |
+| `/studio/settings/notifications` and `/quiet` | 16 | alerts by SMS, push and email (problem reports always on, tips not by SMS), warning before turning off SMS for new orders or the 12-hour reminder, sent-to card, quiet hours (times, days, still send the 12-hour reminder), `?demo=loading` |
+| `/studio/settings/holiday` and `/back` | 16 | two-month calendar, pre-order, pause payouts and auto-reply switches, a line for buyers; accepted orders still being made (finish first, ask for a new date, start after shipping); scheduled (days to go, what buyers see, change, cancel); on (banner across the studio, pre-orders, messages, paid out, end, extend, edit auto-reply); welcome back with pre-orders to accept |
+| `/studio/settings/security` and `/password`, `/phone`, `/two-step`, `/two-step-off`, `/devices` | 16 | phone, email, password, two-step switch, signed-in devices, sign out everywhere else; `?demo=alert` (new sign-in from Lagos: it wasn't me / that was me); change password (checks, strength, really changes the log-in password on this device and signs other devices out); change phone with a code; turn on two-step by SMS, WhatsApp or an app, then ten backup codes (download, print, copy); turn it off with a code |
+| `/studio/settings/close` and `/reopen`, `/back` | 16 | can't close yet (open orders, money held, cases, holiday mode instead); Tunde or `?demo=clear`: what happens, reasons, type the shop name; closed page (sidebar says Closed); reopen with pieces and followers switches; welcome back with the shop link |
+| `/studio/payouts` | — | now redirects to `/studio/settings/payouts` |
+| `/studio/payouts/change` | — | now redirects to `/studio/settings/payouts/change` |
 | `/studio/earnings/withdraw` | — | amount with chips and checks, account, fee, code for over ₦200,000 on an untrusted computer, sent (reference, receipt via print), bank refusing (`?demo=bank-down`: retry, another account, leave it), paused after an account change, offline |
 | `/studio/help` | — | search with top answer, six topics, talk to us, open cases |
 | `/studio/messages` | 24 | second pass: one conversation per buyer; All / Unread / Needs reply / Archived with counts, needs-reply banner, loading, empty state; search across names, orders and words with highlights and a no-match state; order card (job sheet or review), several orders as chips with "Replying about"; day headings, progress photos, buyer photos (full size, save to job sheet, download); saved replies above the box; photo uploads with progress; phone numbers caught before sending (send without it, or edit); not sent with retry or delete (`?demo=drop`); waiting for connection offline; request to pay outside FITS with a ready reply and Report this; reported (under review); archive with undo, move to inbox; closed after 30 days; mute, mark as unread |
@@ -449,7 +458,10 @@ Decisions taken from the designs, all worth confirming:
 | `/studio/posts/[id]` | 34 | just approved (live banner, first numbers, share link); full numbers (views, likes and saves, new followers, orders and money, views by day, pieces tapped, where viewers are; pin or unpin, share, hide or show again, delete); taken down by FITS with the rule and an appeal |
 | `/studio/earnings` | 19 (part) | Overview (paid to you, paying today, held, paid by month, next payouts), a month, this year, last 30 days or chosen dates (closed month: paid, sales before fees, fees and refunds, top pieces), loading, first-payout explainer; Held (worked out from the live orders, frozen case with `?demo=case`), Payouts (`?demo=returned` with try again / another account, `?demo=holiday`), All money in and out (payouts, refunds, adjustments; CSV download; empty month), Statements; `?demo=noaccount`, `?demo=checking` (also real after a payout account change), `?demo=first`, offline |
 | `/studio/earnings/[entry]`, `/statement/[month]`, `/fees` | 19 (part) | payout receipt (buyer abroad: pounds, duty, rate on the day), refund and adjustment pages, printable monthly statement, fees calculator with commission by category |
-| `/studio/register`, `/verification`, `/reviews` | 17–23 | **holding pages** with the studio sidebar until their designs arrive |
+| `/studio/reviews` | 20 | rating and the three part scores, tabs (needs a reply, all, with photos, 1–3 stars), search with highlights, piece filter (with star bars and a nudge to pieces below 4.5), sort, inline reply editing for 24 hours then locked, delete with undo, quick thanks, share, feature and unfeature photos, reported reviews with their timeline, loading (`?demo=loading`), Tunde's empty shop, a new review arriving (`?demo=new`, or when Halima's order FT-20366 is paid out here) |
+| `/studio/reviews/[id]` and `/reply`, `/report`, `/feature` | 20 | one review with the report outcome (kept, part hidden, removed); a buyer changing a review (`/studio/reviews/tolu?demo=updated`) with write a new reply or keep it; reply with quick-reply chips and phone-number blocking (remove the number and post, or message the buyer); report with four reasons, decided after 45 seconds; feature a photo on the piece, the shop row or posts |
+| `/studio/reviews/rating`, `/studio/reviews/piece/[id]` | 20 | how the rating works, the badge and the review rules; a piece worth a look (Coral collar, short: part scores, what buyers say, things that help) |
+| `/studio/register`, `/verification` | 17–23 | **holding pages** with the studio sidebar until their designs arrive |
 
 - **Demo creators:** `fatimabello@gmail.com` / `beadskano26` is part-way through setup (profile and
   identity done, fee next). `tunde.adeyemi@gmail.com` / `adirestudio7` has a finished, open shop and
@@ -508,6 +520,20 @@ Decisions taken from the designs, all worth confirming:
 - **The design's July statement is left out**, since the period menu says August was the first month.
 - **Abroad payouts use the rate on the day the buyer paid** (₦2,400 in the design), so the earnings
   figures don't match the ₦2,049 used for price previews elsewhere. One rate source is needed.
+- **Reviews figures don't add up in the designs.** The star bars (76/6/2/1/1) average 4.80, not 4.9,
+  and the per-piece ratings average 4.81. The shop rating is kept as the stored 4.88 from the design
+  ("went from 4.88 to 4.91") with the bars as drawn; the real figures will come from the server. A buyer
+  update now shows 4.88 → 4.90.
+- **"Needs a reply"** is worked out as: no reply yet, not reported by you, and either 1–3 stars or from
+  the last 3 days. That matches the designs' counts (Tolu and Amara, not Ngozi or Chioma).
+- **Reviews added to the data:** Yemi T. (the reported 1★ "never ordered" review; the design used Kemi's
+  name twice), Funmi B. (a 3★ for the short coral collar), Aisha B. and Zainab M. (the "clasp is a bit
+  stiff" review the search design gave to Amara).
+- **Coral collar, short is now a product** (₦42,000, 6 reviews, 3.7★), since orders and earnings
+  already sold it. Stacking cuffs are 5.0★ from 18 reviews, the brass cuff has 9, the coral earrings
+  4.6★ from 5 and the brass hoops 7, to match the reviews designs. The dashboard shows 86 reviews.
+- **Copy:** "Thank her with a quick reply" became "Thank Amara with a quick reply", and "Tolu A. updated
+  her review" became "Tolu A. updated the review" (no pronouns). Buyer quotes stay as written.
 - **Posts are kept on this device.** Counts come from Fatima's 11 demo posts (6 live) rather than the
   design's 14. Posts sent for review are approved after 45 seconds; caption changes clear after 45
   seconds. Video uploads are simulated (progress, `?demo=drop` stops at 72%); a chosen video plays in
@@ -544,8 +570,30 @@ Decisions taken from the designs, all worth confirming:
   14 and 2. Commission is 8% throughout, as the designs show for jewellery.
 - **The barcode on the waybill is drawn by the app**, not the courier's real label.
 - **The calendar for new dates follows the designs' late-October dates**, not today's.
-- **Holiday mode now lists orders still open while away** and has the pre-order switch from the
-  orders designs, inside the existing Shop settings tab rather than a separate page.
+- **Holiday mode lists orders still being made while away** and has the pre-order switch from the
+  orders designs. It now has its own Shop settings page.
+- **Shop settings is one page per section** under `/studio/settings/…`; Payout details, Change account
+  and Notification settings moved there and their old addresses redirect.
+- **New payout accounts wait 48 hours and money keeps going to the old account meanwhile** (the
+  settings designs), replacing the earlier "payouts pause for 24 hours" (account-menu designs).
+  Withdraw no longer pauses. Account `0987654321` comes back as AISHA M. BELLO and `0690112734` as
+  BELLO TEXTILES LTD; anything else is in the creator's own name.
+- **The payout account stays GTBank ••21** (the design shows Moniepoint ••21 on one screen and
+  GTBank ••789 as the new account).
+- **Fatima counts as verified in settings** because her ID check is done, though her sidebar still says
+  "Setting up" from her stage (the settings designs show "Verified ✓").
+- **Settings figures differ between screens in the designs:** followers are 1,840 on the close screen
+  and 412 on the reopen screen, and closed shops are kept 30 days on one screen and 90 on another. The
+  app uses 1,840 followers, 24 pieces and 30 days throughout.
+- **Order due dates are words, not dates**, so holiday mode lists every order still being made rather
+  than only those due while away, and "finish first" asks for them the day before holiday starts.
+- **"Most asked for" countries, devices, the strange Lagos sign-in and the ID check are stand-ins**:
+  fixed lists until there's data, and the ID is approved 45 seconds after sending.
+- **Passwords changed in settings are kept on this device**, and both log-in forms accept the new one.
+- **Email "Change" goes to the buyer account settings**, since the login is shared and there's no
+  studio design for it.
+- **The design's pickup address runs "Kofar Mata" into "Kano"**; it's shown on two lines. The design's
+  "ID expires 28 Nov / 30 Nov" is worked out from today (18 days on).
 - **Fatima's catalogue shop is already live** in the marketplace data while her studio says it isn't
   open yet. The two demos don't share state.
 

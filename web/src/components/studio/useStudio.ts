@@ -31,8 +31,12 @@ type Local = {
   profile?: ShopProfile;
   /** Holiday mode: dates as yyyy-mm-dd. */
   holiday?: Holiday;
-  /** A payout account saved here, and when payouts resume after the change. */
-  payout?: { account: PayoutAccount; pausedUntil: number };
+  /** A new payout account saved here: money goes to it from `startsAt`, to `previous` until then. */
+  payout?: { account: PayoutAccount; startsAt: number; previous?: PayoutAccount };
+  /** Payout changes locked after the creator said a change wasn't them. */
+  payoutLock?: boolean;
+  /** The shop was closed on this device. */
+  closed?: { at: number; reason?: string };
   withdrawals?: Withdrawal[];
   orders?: Record<string, OrderLocal>;
   preorder?: boolean;
@@ -43,7 +47,15 @@ type Local = {
 export type OutboxItem = { id: string; order: string; kind: "photo" | "message"; label: string; at: string };
 
 export type ShopProfile = { name: string; slug: string; craft: string; city: string; story: string };
-export type Holiday = { from: string; until: string; message: string };
+export type Holiday = {
+  from: string;
+  until: string;
+  message: string;
+  pausePayouts?: boolean;
+  autoReply?: boolean;
+  /** What happens to accepted orders due while away. */
+  plan?: "finish" | "ask" | "after";
+};
 export type Withdrawal = { ref: string; amount: number; at: number; to: string };
 
 /** Where each topic reaches the creator until they change it. */
@@ -126,7 +138,9 @@ export function useStudio() {
   }));
 
   const base = email ? payoutAccounts[email] : undefined;
-  const account = local.payout?.account ?? base?.account;
+  const clock = Date.now();
+  const pending = local.payout && clock < local.payout.startsAt ? local.payout : undefined;
+  const account = pending ? (pending.previous ?? base?.account) : (local.payout?.account ?? base?.account);
   const withdrawals = local.withdrawals ?? [];
   const withdrawn = withdrawals.reduce((total, item) => total + item.amount, 0);
   const shop = studio
@@ -165,9 +179,13 @@ export function useStudio() {
     account,
     idName: base?.idName ?? "",
     bankLabel: account ? shortAccount(account) : studio?.bank,
-    payoutsPausedUntil: local.payout?.pausedUntil ?? 0,
-    setPayout: (next: PayoutAccount) =>
-      update({ payout: { account: next, pausedUntil: Date.now() + 24 * 60 * 60 * 1000 } }),
+    /** A new account waiting out its 48 hours. */
+    pendingPayout: pending ? { account: pending.account, startsAt: pending.startsAt } : undefined,
+    payoutLock: Boolean(local.payoutLock),
+    setPayout: (next: PayoutAccount, wait: number) => update({ payout: { account: next, startsAt: Date.now() + wait, previous: account } }),
+    cancelPayout: () => update({ payout: undefined, payoutLock: true }),
+    closed: local.closed,
+    setClosed: (closed: { at: number; reason?: string } | undefined) => update({ closed }),
     available: Math.max(0, (dashboard?.available ?? 0) - withdrawn),
     withdrawals,
     addWithdrawal: (item: Withdrawal) => update({ withdrawals: [...withdrawals, item] }),

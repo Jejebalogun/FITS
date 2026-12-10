@@ -9,7 +9,6 @@ import StudioShell from "@/components/studio/StudioShell";
 const SECTIONS: Record<string, { title: string; about: string; setup?: boolean }> = {
   register: { title: "Shop profile", about: "Your shop name, craft and where you work.", setup: true },
   verification: { title: "Verification", about: "Your NIN, a selfie and the one-time verification fee.", setup: true },
-  reviews: { title: "Reviews", about: "What buyers said, and replying to them." },
 };
 
 export function generateStaticParams() {

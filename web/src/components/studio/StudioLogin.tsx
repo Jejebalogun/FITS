@@ -9,7 +9,7 @@ import { Field, PasswordField } from "@/components/auth/Field";
 import { OfflineNotice } from "@/components/auth/Notices";
 import { useSession } from "@/components/auth/SessionProvider";
 import { StudioCard } from "@/components/studio/StudioAuthShell";
-import { findAccount, pause } from "@/data/accounts";
+import { findAccount, passwordMatches, pause } from "@/data/accounts";
 import { PASSWORD_TRIES, isTrusted, savePending } from "@/data/studio";
 import { emailError } from "@/lib/auth-validation";
 import { useOnline } from "@/lib/use-online";
@@ -44,7 +44,7 @@ export default function StudioLogin({ initialEmail = "", next = "/studio" }: { i
     await pause();
 
     const account = findAccount(email);
-    if (!account || account.password !== password) {
+    if (!account || !passwordMatches(account, password)) {
       // One message whether or not the email exists, so the form can't be used
       // to find out who sells on FITS.
       setMisses((count) => count + 1);

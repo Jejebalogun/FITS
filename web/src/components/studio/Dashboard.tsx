@@ -147,7 +147,7 @@ function ReadyView({ studio, data, bank, onCopy, reviewing }: ViewProps & { revi
       title: "Payout details",
       sub: payoutsDone ? bank : "Bank or mobile money in your own name",
       done: payoutsDone,
-      action: { label: "Add", href: "/studio/payouts" },
+      action: { label: "Add", href: "/studio/settings/payouts" },
     },
     {
       title: "Add 3 products",
@@ -165,7 +165,7 @@ function ReadyView({ studio, data, bank, onCopy, reviewing }: ViewProps & { revi
       title: "Set your shipping",
       sub: "Which countries you'll send to",
       done: false,
-      action: { label: "Set up", href: "/studio/settings?tab=shipping" },
+      action: { label: "Set up", href: "/studio/settings/shipping" },
     },
   ];
   const doneCount = tasks.filter((task) => task.done).length;

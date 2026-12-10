@@ -44,3 +44,35 @@ export function findAccount(email: string) {
 export function pause(ms = 900) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+// Passwords changed in the studio are kept on this device, so the new one works at the next log-in.
+const PASSWORDS_KEY = "fits.passwords";
+
+function changedPasswords(): Record<string, { password: string; at: number }> {
+  try {
+    return JSON.parse(window.localStorage.getItem(PASSWORDS_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
+/** Whether the typed password is this account's current one. */
+export function passwordMatches(account: Account, typed: string) {
+  const changed = typeof window === "undefined" ? undefined : changedPasswords()[account.email];
+  return (changed?.password ?? account.password) === typed;
+}
+
+export function changePassword(email: string, password: string) {
+  const all = changedPasswords();
+  all[email] = { password, at: Date.now() };
+  try {
+    window.localStorage.setItem(PASSWORDS_KEY, JSON.stringify(all));
+  } catch {
+    // Not kept; the old password still works.
+  }
+}
+
+/** When the password was last changed here, if it was. */
+export function passwordChangedAt(email: string) {
+  return typeof window === "undefined" ? undefined : changedPasswords()[email]?.at;
+}

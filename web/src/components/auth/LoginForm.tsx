@@ -9,7 +9,7 @@ import { Field, PasswordField } from "@/components/auth/Field";
 import { useSession } from "@/components/auth/SessionProvider";
 import { OfflineNotice } from "@/components/auth/Notices";
 import SocialAuth from "@/components/auth/SocialAuth";
-import { findAccount, pause } from "@/data/accounts";
+import { findAccount, passwordMatches, pause } from "@/data/accounts";
 import { emailError } from "@/lib/auth-validation";
 import { useOnline } from "@/lib/use-online";
 
@@ -56,7 +56,7 @@ export default function LoginForm({
     await pause();
 
     const account = findAccount(email);
-    if (account && account.password === password) {
+    if (account && passwordMatches(account, password)) {
       // Band 2 of the flow: a signed-in buyer lands back in the marketplace.
       signIn(account.email);
       router.push(next);

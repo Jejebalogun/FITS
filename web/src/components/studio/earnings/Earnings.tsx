@@ -72,7 +72,7 @@ export default function Earnings() {
   const params = useSearchParams();
   const online = useOnline();
   const data = useEarnings();
-  const { ready, user, ledger, months, held, account, bankLabel, payoutsPausedUntil } = data;
+  const { ready, user, ledger, months, held, account, bankLabel } = data;
   const tab = (TABS.find((item) => item.id === params.get("tab"))?.id ?? "overview") as Tab;
   const demo = params.get("demo") as Demo | null;
   const period = params.get("month") ?? months[0]?.key ?? "2026-11";
@@ -96,7 +96,7 @@ export default function Earnings() {
 
   const loading = !ready || !loaded || demo === "loading";
   const offline = !online || demo === "offline";
-  const checking = demo === "checking" || payoutsPausedUntil > Date.now();
+  const checking = demo === "checking";
   const noAccount = demo === "noaccount";
   const bank = bankLabel ?? "your bank";
   const month = months.find((item) => item.key === period);
@@ -241,10 +241,10 @@ export default function Earnings() {
                 <BigCard name="Held" value={naira(held.reduce((sum, order) => sum + order.toYou, 0))} note={`${held.length} orders`} tone="amber" />
               </div>
               <div className="mt-5 flex flex-wrap gap-3">
-                <Link href="/studio/payouts/change" className="rounded-full bg-clay px-5 py-3 font-semibold text-cream hover:bg-clay-deep">
+                <Link href="/studio/settings/payouts/change" className="rounded-full bg-clay px-5 py-3 font-semibold text-cream hover:bg-clay-deep">
                   Add a payout account
                 </Link>
-                <Link href="/studio/payouts" className="rounded-full border border-forest/20 bg-white px-5 py-3 font-semibold text-forest-deep hover:border-forest/50">
+                <Link href="/studio/settings/payouts" className="rounded-full border border-forest/20 bg-white px-5 py-3 font-semibold text-forest-deep hover:border-forest/50">
                   Why it must be in my name
                 </Link>
               </div>
@@ -752,7 +752,7 @@ function Payouts({ entries, bank, demo, retried, onRetry }: { entries: Entry[]; 
             <button type="button" onClick={onRetry} className="rounded-full bg-clay px-5 py-3 font-semibold text-cream hover:bg-clay-deep">
               Try {bank.split(" ")[0]} again
             </button>
-            <Link href="/studio/payouts/change" className="rounded-full border border-forest/20 bg-white px-5 py-3 font-semibold text-forest-deep hover:border-forest/50">
+            <Link href="/studio/settings/payouts/change" className="rounded-full border border-forest/20 bg-white px-5 py-3 font-semibold text-forest-deep hover:border-forest/50">
               Use another account
             </Link>
             <Link href="/studio/help" className="px-2 font-medium text-forest-deep hover:text-clay">
@@ -1034,7 +1034,7 @@ function FirstPayoutExplainer({ bank }: { bank: string }) {
         <Link href="/studio/products?new=1" className="rounded-full bg-clay px-5 py-3 text-center font-semibold text-cream hover:bg-clay-deep">
           Add a piece
         </Link>
-        <Link href="/studio/payouts" className="rounded-full border border-forest/20 px-5 py-3 text-center font-semibold text-forest-deep hover:border-forest/50">
+        <Link href="/studio/settings/payouts" className="rounded-full border border-forest/20 px-5 py-3 text-center font-semibold text-forest-deep hover:border-forest/50">
           Check payout details
         </Link>
       </div>

@@ -1,14 +1,6 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { ChangeAccount } from "@/components/studio/Payouts";
-
-export const metadata: Metadata = { title: "Change where your money goes — FITS Studio" };
-
+// Moved into Shop settings.
 export default function Page() {
-  return (
-    <Suspense>
-      <ChangeAccount />
-    </Suspense>
-  );
+  redirect("/studio/settings/payouts/change");
 }

@@ -245,7 +245,7 @@ const fatima: ShopDashboard = {
     { piece: cuffs, sold: 6, revenue: 108000 },
     { piece: { ...waist, name: "Glass waist beads" }, sold: 4, revenue: 36000 },
   ],
-  rating: { average: 4.9, count: 31 },
+  rating: { average: 4.9, count: 86 },
   reviews: [
     { name: "Ifeoluwa", city: "London", stars: 5, text: "Even more beautiful in person. Fatima sent photos as she strung it." },
     { name: "Kemi", city: "Houston", stars: 4, text: "Lovely work, took a week longer than quoted." },
@@ -318,7 +318,7 @@ const fatima: ShopDashboard = {
       when: "Wed",
       group: "Yesterday",
       unread: true,
-      href: "/studio/reviews",
+      href: "/studio/reviews/ifeoluwa",
     },
     {
       id: "n6",

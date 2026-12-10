@@ -125,7 +125,7 @@ export default function StudioHeader() {
                     {studio && <MenuRow href={studio.link.href} label="View my shop" hint="as buyers see it" />}
                     <MenuRow href="/shop" label="Shop as buyer" hint="same login" />
                     <MenuRow href="/studio/settings" label="Shop settings" />
-                    <MenuRow href="/studio/payouts" label="Payout details" hint={bankLabel} />
+                    <MenuRow href="/studio/settings/payouts" label="Payout details" hint={bankLabel} />
                     <MenuRow href="/studio/help" label="Help and contact FITS" />
                   </nav>
                   <div className="border-t border-forest/10 py-2">
@@ -254,7 +254,7 @@ function Notifications({
         <Link href="/studio/notifications" className="font-semibold text-clay hover:text-clay-deep">
           See all
         </Link>
-        <Link href="/studio/notifications/settings" className="font-medium text-forest/75 hover:text-forest">
+        <Link href="/studio/settings/notifications" className="font-medium text-forest/75 hover:text-forest">
           Notification settings
         </Link>
       </div>

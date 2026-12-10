@@ -67,7 +67,7 @@ export default function NotificationsPage() {
               Mark all as read
             </button>
             <Link
-              href="/studio/notifications/settings"
+              href="/studio/settings/notifications"
               className="rounded-full border border-forest/20 bg-white px-5 py-2.5 font-semibold text-forest-deep hover:border-forest/50"
             >
               Notification settings

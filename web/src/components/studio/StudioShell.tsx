@@ -9,6 +9,8 @@ import { Toast, copyText } from "@/components/orders/ui";
 import StudioHeader from "@/components/studio/StudioHeader";
 import { useInbox } from "@/components/studio/messages/useInbox";
 import { useStudioOrders } from "@/components/studio/orders/useStudioOrders";
+import { useReviews } from "@/components/studio/reviews/useReviews";
+import { useSettings } from "@/components/studio/settings/useSettings";
 import type { ShopStage } from "@/data/studio";
 
 const NAV = [
@@ -18,7 +20,7 @@ const NAV = [
   { href: "/studio/products", label: "Products" },
   { href: "/studio/posts", label: "Posts" },
   { href: "/studio/earnings", label: "Earnings" },
-  { href: "/studio/reviews", label: "Reviews" },
+  { href: "/studio/reviews", label: "Reviews", badge: "reviews" },
   { href: "/studio/settings", label: "Shop settings" },
 ] as const;
 
@@ -31,6 +33,7 @@ const STATUS: Record<ShopStage, { label: string; tone: string }> = {
 };
 
 const FLASH_KEY = "fits.studio.flash";
+let handed: { message: string; at: number } | null = null;
 
 /** Shows a message on whichever studio page comes next. */
 export function flash(message: string) {
@@ -46,20 +49,25 @@ export default function StudioShell({ stage, children }: { stage?: ShopStage; ch
   const pathname = usePathname();
   const { studio, dashboard, stage: savedStage, shop, shortLink, orders } = useStudioOrders();
   const { attention } = useInbox();
+  const { needsReply } = useReviews();
+  const { photo, holiday, closed } = useSettings();
   const [toast, setToast] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
 
-  // A message handed over by the page we just left ("Save and leave").
+  // A message handed over by the page we just left ("Save and leave"). Kept
+  // for a moment in memory too, so a shell that remounts once the page has
+  // loaded still shows it.
   useEffect(() => {
     try {
       const flash = window.sessionStorage.getItem(FLASH_KEY);
       if (flash) {
         window.sessionStorage.removeItem(FLASH_KEY);
-        setToast(flash);
+        handed = { message: flash, at: Date.now() };
       }
     } catch {
       // No message to show.
     }
+    if (handed && Date.now() - handed.at < 1500) setToast(handed.message);
   }, []);
   const [copied, setCopied] = useState(false);
 
@@ -69,7 +77,9 @@ export default function StudioShell({ stage, children }: { stage?: ShopStage; ch
     return () => window.clearTimeout(timer);
   }, [copied]);
   const shown = stage ?? savedStage;
-  const status = shown ? STATUS[shown] : null;
+  const status = closed ? { label: "Closed", tone: "text-clay" } : shown ? STATUS[shown] : null;
+  const today = new Date().toISOString().slice(0, 10);
+  const away = holiday && shown === "paused" && today >= holiday.from && today < holiday.until ? holiday : undefined;
 
   const badges = {
     // No new orders come in while paused, so nothing waits to be accepted.
@@ -79,6 +89,7 @@ export default function StudioShell({ stage, children }: { stage?: ShopStage; ch
         ? dashboard?.orders.filter((order) => order.status === "accept").length ?? 0
         : 0,
     messages: attention,
+    reviews: needsReply,
   };
 
   async function copyLink() {
@@ -92,12 +103,25 @@ export default function StudioShell({ stage, children }: { stage?: ShopStage; ch
   return (
     <div className="min-h-screen bg-[#F6EFE5]">
       <StudioHeader />
+      {away && !closed && (
+        <p role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-clay-wash px-5 py-2.5 text-center text-sm text-forest-deep">
+          <span aria-hidden className="h-2 w-2 rounded-full bg-clay" />
+          Holiday mode is on until {new Date(`${away.until}T12:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "")} — new orders are paused
+          <Link href="/studio/settings/holiday" className="font-semibold text-clay hover:text-clay-deep">
+            End it now
+          </Link>
+        </p>
+      )}
       <div className="lg:flex">
         <aside className="border-b border-forest/10 bg-white lg:sticky lg:top-0 lg:flex lg:h-[calc(100vh-5rem)] lg:w-64 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
           {studio && (
             <div className="hidden items-center gap-3 border-b border-forest/10 px-5 py-5 lg:flex">
               <span className="block h-11 w-11 shrink-0 overflow-hidden rounded-full bg-sage">
-                {studio.avatar && <Image src={studio.avatar} alt="" width={44} height={44} className="h-full w-full object-cover" />}
+                {photo ? (
+                  <Image src={photo} alt="" width={44} height={44} unoptimized={photo.startsWith("data:")} className="h-full w-full object-cover" />
+                ) : (
+                  <span className="flex h-full items-center justify-center font-display text-lg text-forest-deep">{shop?.name.charAt(0)}</span>
+                )}
               </span>
               <div className="min-w-0">
                 <p className="truncate font-semibold text-forest-deep">{shop?.name}</p>
@@ -108,7 +132,7 @@ export default function StudioShell({ stage, children }: { stage?: ShopStage; ch
             </div>
           )}
 
-          <nav aria-label="Studio" className="flex gap-1 overflow-x-auto px-3 py-2 lg:flex-1 lg:flex-col lg:overflow-visible lg:py-4">
+          <nav aria-label="Studio" className="relative flex gap-1 overflow-x-auto px-3 py-2 lg:flex-1 lg:flex-col lg:overflow-visible lg:py-4">
             {NAV.map((item) => {
               const active =
                 item.href === "/studio/dashboard"
