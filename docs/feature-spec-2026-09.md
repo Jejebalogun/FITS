@@ -597,6 +597,328 @@ Decisions taken from the designs, all worth confirming:
 - **Fatima's catalogue shop is already live** in the marketplace data while her studio says it isn't
   open yet. The two demos don't share state.
 
+### Admin (ops) — sign-in, dashboard, search, notifications (2026-12-10)
+
+From the Figma "Webapp (ADMIN)" section, batch 1 of 5. The ops tools live under `/admin` with their own
+sign-in, separate from the shopper and studio logins.
+
+| Route | What it does |
+|---|---|
+| `/admin` | Goes to the dashboard (or sign-in) |
+| `/admin/login` | Work email + password, then a 2-step code. Covers wrong password, non-work email, wrong code, locked, unlock requested, new password after unlock, and signed out for being idle. `?demo=wrong\|notwork\|code\|wrongcode\|locked\|requested\|expired` shows each state |
+| `/admin/dashboard` | Greeting, four queue cards, today / 7 days / 30 days figures, queue time vs SLA chart, team activity. `?demo=loading\|sla\|clear` |
+| `/admin/search?q=` | Every result, grouped, with "Did you mean" when nothing matches. The header search (or the `/` key) opens a quick palette with arrow keys and Enter |
+| `/admin/notifications` | All / For me / Alerts / Mentions; the bell opens the same list as a dropdown |
+| `/admin/*` (anything else) | A "not built yet" page inside the ops frame, so nav, search and notification links don't 404 |
+
+Decisions:
+- **Demo accounts**: chidinma.okafor@fits.ng / opsqueue26 (Verification, Moderation),
+  tunde.bakare@fits.ng / opslead26 (Ops lead, Logistics), amaka.eze@fits.ng / opsadmin26 (Admin).
+  2-step code 246810, backup code 7KQ2-M4XP.
+- **Wrong passwords and wrong codes count together**: 5 in a row locks the account. An unlock request is
+  granted automatically after 30 seconds as a stand-in for an admin, then the person sets a new password
+  (kept on this device) and enters their code.
+- **Idle sign-out** after 30 minutes, or 12 hours with "Trust this computer". Signing in again goes
+  straight back to the page you were on and keeps your shift start time.
+- **Notifications depend on who's signed in.** The design shows Tunde's; Chidinma and Amaka get their own
+  "For me" items so nobody reads a message addressed to someone else.
+- **The design's order FT-20402 became FT-20452** so it doesn't clash with an existing studio order number.
+- Still to build:
+  the account pages behind the menu (change password, 2-step).
+
+### Admin (ops) — creator verification queue (2026-12-10)
+
+All 20 "Verification queue" screens from the Figma QUEUES section.
+
+| Route | What it does |
+|---|---|
+| `/admin/verification` | The queue, oldest first: All / Over SLA / Resubmitted / Due today / With me, sort, `N` next oldest, `J`/`K` move, Enter opens. `?demo=loading\|empty`. After a rejection it shows what the creator was sent, with 10 seconds to undo |
+| `/admin/verification/waiting` | Asked for more info: what was asked, when, and when it auto-closes (14 days, fee refunded) |
+| `/admin/verification/[id]` | One case: Identity, Craft, Payout and History tabs (`?tab=`), the checklist, and Approve / Ask for more info / Reject (`A` / `M` / `R`, `←`/`→` between cases). Approve unlocks once identity and craft are ticked, and can open the next oldest straight after. `?demo=flagged` on the craft tab shows the online-match state; `?view=1` looks at a case someone else has without acting |
+| `/admin/verification/[id]/ask` | Pick what the creator needs to send; the message writes itself from the ticks and can be edited |
+| `/admin/verification/[id]/reject` | Reason (fee refunded or kept follows it) and an optional line |
+
+Decisions:
+- **Only the 10 oldest cases are loaded**; the counts (34 waiting, 9 over SLA…) are the whole queue and go
+  down as cases are decided. The sidebar count follows.
+- **Decisions, ticks and the 10-minute reservation are kept on this device.** Dala Indigo is shown as
+  reserved by Tunde.
+- **Names changed from the design to avoid clashes with live shops**: the queue's "Kurmi Leather Co." is
+  Sokoto Leather House and "Adaeze Crochet" is Udi Crochet Studio (both are already verified sellers in
+  search). The appeal is Ikorodu Lace Co., since the design used Lagos Lace House for both a fresh
+  rejection and an appeal; the waiting list's second Lagos Lace House is Onitsha Brass Works.
+- **Ijebu Beads uses NIN**, as on its case screen (the queue design said Passport).
+- **No "her/she" in the interface copy**: "Craft samples are Yinka's", "Yinka's story", "Category Yinka
+  applied for". Creators' own words are quoted as written.
+- **Photos are cut from the design screenshots** into `web/public/ops/`, as stand-ins until real uploads exist.
+- **Dates are worked out from today** (applied, asked, auto-close), so the demo reads the same on any day.
+
+### Admin (ops) — moderation queue (2026-12-10)
+
+| Route | What it does |
+|---|---|
+| `/admin/moderation` | The queue, reports first and then oldest: All / Products / Posts / Changes to live / Buyer reports / Spot checks (`?show=`), sort, `N` start next, `J`/`K` move, Enter opens. `?demo=loading\|empty`. Under Posts, posts from trusted creators can be ticked and published together |
+| `/admin/moderation/[id]` | One item. Products and changes get the standards and craft checklists; posts get caption, tagged pieces and video facts; reports show the buyer's photos next to the listing. `P` publish (unlocks once everything is ticked), `B` send back, `X` remove, `←`/`→` between items. A miscategorised listing (the tote) offers "Publish with the fix" |
+| `/admin/moderation/[id]/send-back` | Tick what needs fixing; the note to the creator writes itself and can be edited. The listing stays as a draft, or the live version stays on sale for a change |
+| `/admin/moderation/[id]/remove` | Warn, pause or suspend, with the orders affected. Not offered for items that only need a fix |
+| `/admin/moderation/[id]/escalated` | What happens after a removal goes to an ops lead, with a link to the lead review |
+| `/admin/moderation/lead/accra-weave` | The lead's decision on Accra Weave House: reinstate, keep the creator's own 3 pieces, or suspend. Only Ops lead and Admin accounts can decide; others can read it |
+| `/admin/moderation/record/[creator]` | A creator's moderation history (Adaeze Crochet) |
+| `/admin/moderation/spot/[id]` | Spot check on something already live from a trusted creator: looks fine, or take down |
+
+Decisions:
+- **First listings get a 5-hour SLA**, other items 6 hours. The design shows the 5h 10m first listing as
+  "over by 10m" while every other row works out at 6 hours, so this makes both true.
+- **The reported live post ("Packing orders for London") is only listed under Buyer reports**, not in
+  the main run, since the queue design doesn't show it there. It still counts in the 2 buyer reports.
+- **The pending trusted post is "Thank-you notes going out"**, so it doesn't share a title with the
+  reported live post. The design's FT-20402 is FT-20419 so it doesn't clash with an existing demo order.
+- **Yinka, Dala Indigo and Ijebu Beads are verified here** but still pending in the verification demo.
+  The two demos don't share state.
+- **`P`/`B`/`X` only work once an item is open.** The queue has no inline actions apart from bulk publish.
+- **No "her/she" in the interface copy**, as with verification; creators' and buyers' words stay as written.
+
+### Admin (ops) — disputes (2026-12-11)
+
+| Route | What it does |
+|---|---|
+| `/admin/disputes` | Open cases, waiting stage first then oldest: Needs a mediator / Waiting on creator / Waiting on buyer / Fix in progress / Closed this week (`?show=`), sort, `N` takes the oldest escalated case, `J`/`K` move, Enter opens. `?demo=loading\|empty` |
+| `/admin/disputes/[id]` | One case, with the six stages along the top. Waiting and fix cases are read-only (claim, offer or agreed fix, escrow, the clock). Escalated cases open the mediation view: Evidence / Messages / Order timeline / Both sides' history (`?tab=`), the people, escrow, and the four rulings. A case escalated for no reply (D-1190) shows the escalation first, behind "Open mediation". After a ruling it shows what moved where, the reason and the appeal window |
+| `/admin/disputes/[id]/ask` | Ask each side for specific evidence, with a note to both. The SLA pauses; in the demo both sides reply after 3 seconds and the new evidence replaces the old (`?demo=received` shows it straight away) |
+| `/admin/disputes/[id]/rule/[kind]` | `partial` (slider and 10/25/50/custom), `full` (who pays return postage, or no return), `remake` (repair or remake, due date, postage), `reject` (needs a reason), `courier` (lost by the courier, D-1190 only). Every ruling goes through a confirm step showing what each side gets |
+| `/admin/disputes/d-1182/appeal` | The appeal on D-1182. Only a lead who didn't make the first ruling can decide it (Amaka if Tunde ruled); others see who has it |
+| `/admin/disputes/buyers/bola-k` | A buyer with a pattern of cases: flag for trust and safety, add an ops-only note |
+
+Decisions:
+- **There's a third escalated case, D-1203** (Bola K. · Adire table runner · Dala Indigo), because the
+  buyer-pattern screen goes back to it but the design's list didn't include it. To keep the design's 7
+  open, Fix in progress is 2 (D-1171 and a new D-1179, Nupe Glass), and Needs a mediator is 3. The
+  held total is worked out from the 7 cases: ₦358,640.
+- **The sidebar count and the tab counts go down as cases are ruled** on this device. A remake ruling
+  moves the case to Fix in progress rather than closing it.
+- **D-1194's full refund is reached through a demo link** ("see it after the 48 hours run out"),
+  since in the design it's waiting on the creator with 31 hours left.
+- **The appeal works whether or not D-1182 has been ruled on this device**: if not, it uses a sample
+  ruling by Tunde from two days ago.
+- **Rejecting a claim always needs a reason** written by the mediator; the other rulings start with a
+  suggested one.
+- **Pronouns**: "What she asked for" is "What Kemi asked for", "the fault was hers" is "The creator — at
+  fault", "His measurement notes" is "Measurement notes for this order", "Add a note to her account" is
+  "Add a note to Bola's account", "photo of her wearing it" is "photo showed it being worn".
+- **Dates are worked out from now** (opened, escalated, due), so the clocks read the same on any day.
+
+### Admin (ops) — delivery windows (2026-12-11)
+
+| Route | What it does |
+|---|---|
+| `/admin/delivery` | Late and at-risk orders: stat cards, Late / At risk / Courier stuck / Customs / Resolved this week (`?show=`), courier and route filters (route "abroad" covers UK and Canada). The GIG Lagos outage shows as a callout with tell-all and trace-all. `?demo=loading\|empty` |
+| `/admin/delivery/[id]` | One order with its timeline and the creator's on-time record. Late orders: nudge the creator (they reply after 3 seconds), log a call, cancel for the creator. Courier stuck: open a trace, chase the courier, tell the buyer, mark lost. Customs: send the invoice, tell the buyer. Resolved orders show what was done. `?demo=unreachable` shows a creator who can't be reached |
+| `/admin/delivery/[id]/nudge` | Nudge the creator with a preset or own message; `?to=buyer` writes to the buyer instead |
+| `/admin/delivery/[id]/credit` | Give the buyer a goodwill credit (£ for buyers abroad, ₦ at home) |
+| `/admin/delivery/outages/gig-lagos` | The courier outage: 38 parcels, 22 waiting for pickup, 16 in hubs, 31 creators; tell everyone at once |
+| `/admin/delivery/creators` | Creator reliability: on-time rate and late orders; under 85% shows "Warning due" |
+| `/admin/delivery/creators/[creator]/warn` | Send a formal warning (Benin Bronze, Aba Footwear) |
+| `/admin/delivery/rules` | When an order counts as at risk or late, and when ops steps in. Only leads can save |
+
+Decisions:
+- **Order numbers changed where they clashed with other screens**: FT-20402 is FT-20452, FT-20388 is
+  FT-20393, and the outage orders are FT-20444 and FT-20446.
+- **FT-20410's creator is Fatima Bello Beads**, matching the studio data, not "Aisha Kurmi" as in the design.
+- **Buyer "Amaka E." is Adaku E.**, so the name doesn't clash with Amaka Eze on the ops team.
+- **One more late order (FT-20371, Benin Bronze) and four more at-risk orders** were added so each tab
+  and the warning screen have something in them.
+- **The outage callout on the list is an entry point the design doesn't show**; the design only reaches
+  the outage screen from a stuck order.
+- **"Asked in time" values were filled in** where the design left them blank.
+- **"Tell buyer" marks the buyer as told**; credit is a separate link, not part of the same step.
+- **Pronouns**: "Ops can cancel for her" is "Ops can cancel for the creator", "Ask her about waiting" is
+  "Ask Halima about waiting".
+
+### Admin (ops) — analytics (2026-12-11)
+
+| Route | What it does |
+|---|---|
+| `/admin/analytics` | Overview / Sales / Buyers / Creators / Funnel / Operations (`?tab=`). Range menu (Today, Last 7 days, Last 30 days, This month, Last month, This quarter, This year, All time, or chosen dates as `?from=&to=`), Compare (`?compare=1`) adds the previous period under each figure and a dashed line. Each overview figure opens what it counts (`?metric=`). Export (`?export=open`) picks sections and PDF / CSV / both, then shows the file ready to download again or share (`?export=ready`). Funnel splits by Everyone / Nigeria / Abroad (`?segment=`). `?demo=loading\|delayed` |
+| `/admin/analytics/sales/[category]` | One category (`fashion`, `jewellery`, `bags-footwear`, `home-art`, `crochet-textiles`, `beauty`): figures, chart, best-selling types and what to do about it |
+| `/admin/analytics/creators/[creator]` | One of the top five creators in November: figures, chart, where the buyers are, links to the shop, verification record and cases |
+| `/admin/analytics/schedule` | Schedule a PDF report: how often, who to (team names or @fits.ng addresses only), sections. `?edit=` changes or stops an existing one |
+| `/admin/analytics/alerts/ng-orders-27-nov` | The Nigerian orders drop during the Paystack outage: email the 412 buyers a link back, mark as explained (which takes the alert off the overview) |
+
+Decisions:
+- **The default range is Last month (November)**, not "Last 30 days · 1–30 Nov" as in the design: today is
+  11 December, so the design's figures are the last full month. Every other range is worked out from
+  November with a weight per month (Aug 0.35, Sep 0.55, Oct 0.82, Nov 1, Dec 1.12), so the figures, the
+  change and the chart always agree. Nothing before 4 August 2026 (launch), which gives the "Nothing to
+  show for July" state.
+- **Buyers, Creators and Funnel are monthly reports** and always show November; on other ranges a line
+  says so.
+- **The cohort table starts in August**, not June: FITS opened on 4 August.
+- **"Repeat rate · 90 days" compares with October**, not Q2 (before launch).
+- **The alert is Friday 27 November**: 28 November 2026 is a Saturday. The week shown is Mon 23 – Sun 29 Nov.
+  The overview shows a callout for it until it's marked as explained.
+- **On time for each creator comes from the delivery data** (Adaeze 95%, not 98%), so the two screens agree.
+- **Operations shows live queue counts** (late orders, waiting verifications and listings, cases waiting
+  for a mediator) next to the medians; each card opens its queue.
+- **Exports don't make a real file** in this build; the ready card and toast stand in. "Copy link" copies
+  this page's address.
+- **Pronouns**: "Open her shop" is "Open shop", "Paid to her" is "Paid out", "Her GMV per day" is "GMV per
+  day", "Where her buyers are" is "Where the buyers are", "of her orders" is "of orders".
+
+### Admin (ops) — audit log (2026-12-11)
+
+| Route | What it does |
+|---|---|
+| `/admin/audit` | Every action by ops, creators' payout changes and the system, newest first. Search (`?q=`; an order number such as `?order=FT-20391` shows that order's whole history), Person (`?person=` email or `me`), Type (`?type=`, Money moved adds the day's total), Dates (`?range=` presets or `?from=&to=` from the two-month calendar). Ranges older than a year go to the archive. Export requests show here while they wait for approval, then Download / Copy one-time link. `?demo=loading` |
+| `/admin/audit/[entry]` | One entry: who, when, device, the rows it changed (or old → new for a setting), the note, related entries. Settings changes can be changed back, which applies the old value and logs a new entry |
+| `/admin/audit/personal-data` | Who opened personal data (ID documents, phone numbers, addresses) and why; views with no open case are marked, with See the reason / Ask about it |
+| `/admin/audit/flags/amaka-id-documents` | The unusual-access flag: what happened step by step, Pause access (and turn it back on), Call, or explain why it's expected, which closes the flag |
+| `/admin/audit/export` | Export for an audit: dates, sections (with an entry estimate), and a reason of at least 15 characters. Goes to the other lead to approve; personal data also needs the Data Protection Officer |
+| `/admin/audit/archive` | Entries older than a year: fetch takes a moment, then shows what's there |
+
+Decisions:
+- **Only ops leads (Ops lead, Admin) see the full log.** Everyone else gets a locked card with Ask a lead
+  for access and See my actions (`?person=me`); they can open their own entries but no one else's.
+- **Entries have fixed times that match the dashboard's team activity.** Sample entries later than the
+  current time move to yesterday, and today's counts shrink in step, so early in the morning the log says
+  "Nothing logged yet today" instead of showing the future.
+- **The D-1182 ruling is two days ago** (the same case as the dispute appeal sample) and **the delivery rule
+  change is 26 days ago** (96 h → 72 h, 7 → 5 days), matching the delivery rules page. Changing it back
+  really changes the delivery rules.
+- **The undo example is Ikorodu Lace Co.** (the verification appeal applicant), not Lagos Lace House.
+- **Order and name changes**: FT-20402 became FT-20452 / FT-20333; Bisi Coker became Bisi K.
+- **The archive is empty**: FITS launched in August 2026, so nothing is older than a year yet.
+- **Export approval is a demo** that arrives after 3 seconds. The approver is whichever lead didn't ask.
+- **The flag shows as a callout** on the log and the personal data page until it's handled. The flagged
+  person sees "Another lead is reviewing this" and no actions.
+- **Pronouns**: "Ask her" is "Ask Amaka", "His note" is "Note from Tunde", "What she did" is "What Amaka
+  did", "Pause her access" is "Pause Amaka's access", "Call her" is "Call Amaka".
+
+### Admin (ops) — promotions (2026-12-11)
+
+| Route | What it does |
+|---|---|
+| `/admin/promotions` | Live / Scheduled / Drafts / Ended (`?show=`), with what each costs, who pays, dates, budget used and status. This month's discounts, orders with a promo and extra sales. `?demo=loading\|empty`; the empty state can copy Black Friday weekend into a draft |
+| `/admin/promotions/new` | Five steps: type and name, discount and who pays (with a ₦40,000 order worked through), who it's for (categories, countries, buyers, with reach), dates and budget (with likely cost), then check and launch. Checks before launch: starts in the past, creators' 3 days to opt out, no budget, more than the commission, overlap with another promotion. `?draft=` continues a draft, `?edit=` changes one that's scheduled or live |
+| `/admin/promotions/[promo]` | Live: figures, cumulative spend against the cap, Edit / Pause / End early (with a reason). Budget alert at 90%: add ₦400,000 (needs finance), add ₦200,000 now, let it stop, or narrow to UK and US. Scheduled: the facts, Edit, Move back to drafts. Ended: results, what we learned, Download report (CSV), Run it again next year |
+| `/admin/promotions/[promo]/creators` | For split or creator-paid promotions: who's in, who opted out, who hasn't answered; Remind while opt-out is open |
+| `/admin/promotions/codes` | Promo codes; make one code, or 50 one-use codes (downloadable CSV) |
+| `/admin/promotions/codes/[code]` | One code. FREEFITS shows the coupon-site abuse: turn the code off, cancel the 38 same-device orders, or leave it |
+
+Decisions:
+- **Only ops leads start or change promotions.** Everyone else sees them read-only.
+- **Today is day 11 of Wedding season (1–31 Dec)**, so the list, the live page and the budget alert all
+  show the same state: ₦736,000 of ₦800,000 (92%), 920 orders, ₦5.8m extra. The design's 64% / day 12 live
+  screen is the same promotion earlier on; the chart shows that curve. "About 2 days left" is worked out
+  from the last three days, which are slower than the first week.
+- **Free delivery over £60 runs 1–13 Dec** so "Ends in 2 days" is true; Christmas gifting week shows Live.
+- **No "last year" or "last December"**: FITS opened in August 2026. The empty state names Black Friday
+  weekend and Independence Day and copies Black Friday; likely cost is "based on November's orders, plus
+  the usual December rise"; extra sales are "vs the same days in November".
+- **Dates follow the 2026 calendar**: Black Friday weekend is Fri 27 – Mon 30 Nov; opt-out for Wedding season
+  closed Mon 30 Nov. "Creators taking part" with "Remind the 6" is Valentine's · jewellery (opt-out closes
+  Fri 5 Feb), since Wedding season's opt-out has closed.
+- **Commission is 8%** (as in disputes and audit). A discount where FITS's share is more than 8% of the
+  order needs the other lead to approve (a demo that arrives after 3 seconds) — that's how Christmas gifting
+  week (15%, FITS pays) and Black Friday (20%) ran. The fix offers "Lower to 16%" for a 50/50 split.
+- **Budget top-ups over ₦200,000 need the finance lead** (demo approval after 3 seconds).
+- **FREEFITS was for an Instagram giveaway with 20 winners** and was posted on a coupon site yesterday, so the
+  list says what it was for, and the abuse alert says where it went. The codes header counts what's in the
+  list (4 active, 1 at its limit, 1,404 uses).
+- **Every action is logged** in the audit log against the person.
+- **Pages for promotions or codes made on this device** can't be checked by the server, so an unknown
+  `new-…` id or code shows "No such…" instead of a 404.
+
+### Admin (ops) — logistics (2026-12-11)
+
+| Route | What it does |
+|---|---|
+| `/admin/logistics` | Seven tabs (`?tab=couriers\|routes\|rates\|pickup\|customs\|failed\|returns`, `?demo=loading`). Couriers: each courier's status, share, on-time and average cost; the GIG outage banner while it's unhandled; paused couriers with Resume. Routes and times: main and backup courier, the days buyers see, the real average, an on/off switch (turning one off asks for a reason). Rates: buyer price against what FITS pays the courier, per route. Pickup and drop-off: by state, with the creators who are far from a drop-off. Customs: duty by country and the customs code per category. Failed bookings: Retry or Fix, or "every booking went through today". Returns: who pays postage back, November's figures, and refund without a return |
+| `/admin/logistics/couriers/[courier]` | Routes it carries, November's figures, warnings; Pause new bookings (DHL: hold orders or stop international checkout; others: bookings go to the backup), Resume, Edit connection. GIG: "GIG is answering again" ends the outage. Shippo shows as not live yet |
+| `/admin/logistics/couriers/[courier]/connection` | New API key and secret, environment, pickup account; "Test and save" tests the new keys before switching |
+| `/admin/logistics/couriers/new` | Add Kwik Delivery in four steps: courier, connect, test booking, routes. The first test fails ("pickup account not set up"); Test again passes. Kwik goes live on the routes switched on |
+| `/admin/logistics/routes/[route]` | Edit a route's couriers and delivery days, with how many of the last 30 days' parcels fell inside the old and new windows. For a country not offered yet (Ireland, Cape Verde): the checklist before it can open, setting the exchange rate, and Open |
+| `/admin/logistics/rates/[route]` | Edit buyer prices per parcel size, with the margin before and after and "a month like November" |
+| `/admin/logistics/rate-change/dhl-2027` | DHL's 8% rise from 1 Jan 2027: pass it on, absorb it on envelopes and small boxes, or absorb all of it |
+| `/admin/logistics/drop-off/new` | Add a drop-off point; shows how many far-away creators it brings closer |
+| `/admin/logistics/customs/[category]` | Change a customs code, with duty before and after; warns when the code looks wrong for the material (Keep / Save anyway) |
+| `/admin/logistics/failed/[order]` | Fix and rebook: shorten an address for DHL, move a Sunday pickup or drop off instead, enter a missing weight, or just rebook after a timeout |
+| `/admin/logistics/returns/edit` | Who pays postage back per reason, and the refund-without-return limit |
+| `/admin/logistics/invoices` | Courier invoices, checked against bookings |
+| `/admin/logistics/invoices/[invoice]` | Lines that don't match; Approve the rest; Dispute |
+| `/admin/logistics/invoices/[invoice]/dispute` | Send the dispute with a note; the courier's answer (a demo that arrives after 3 seconds): credited and refused lines |
+
+Decisions:
+- **Who can change things:** ops leads, admins and the Logistics role. Others see everything read-only.
+  Courier keys and adding a courier need an ops lead.
+- **The GIG outage is the same one the delivery queue shows** (down since yesterday, 22 pickups waiting,
+  31 creators). Moving the pickups from logistics marks it handled in the delivery queue too, and the other
+  way round. **The backup is now Sendbox, not DHL**, everywhere — Sendbox is GIG's backup on the Routes tab,
+  so the delivery outage page and its toasts were changed to match.
+- **Failed bookings are FT-20458, FT-20461, FT-20464 and FT-20467**; FT-20418 is the buyer demo order and
+  isn't reused.
+- **No "her" in the copy:** return reasons read "Buyer changed their mind (ready-made only)" and
+  "Custom-made, buyer changed their mind"; the pickup column is "Pickup at the door"; the fix page says
+  Tolu's address stays "as Tolu wrote it"; failed bookings say "the creator is told".
+- **Returns:** December has none yet, so the tab opens with "No returns so far in December" and the figures
+  card is labelled November (31 returns, ₦86,400 postage, ₦61,000 recovered).
+- **Courier detail and invoices use November** (DHL: 812 parcels, 2 claims open, billed ₦17.94m, expected
+  ₦17.71m). The invoice has 6 lines that don't match, ₦230,000 in all: 5 billed heavier and 1 billed twice.
+  DHL credits ₦177,600 and refuses ₦52,400 (Kurmi Leather booked 0.5 kg for a 3.1 kg tote).
+- **Rates use ₦2,043 to the pound**, so DHL's costs come to £8.50 / £13.00 / £23.00 and the rise to
+  £9.20 / £14.05 / £24.85, as in the design. The monthly cost of the rise is worked out from November's UK
+  parcels (about ₦1.6m), not the design's ₦1.4m.
+- **Large boxes are 10% of UK orders** (79 of 812), not 6%.
+- **Canada:** 82% of parcels arrived inside 8–12 days and 96% inside 9–13, so 9–13 is suggested; 64 orders
+  already placed keep their dates.
+- **Ireland can open once the euro rate is set**; Cape Verde can't until a courier delivers outside Praia.
+- **Every change is logged** in the audit log against the person.
+- `/admin/logistics/…` and other built sections now return 404 for unknown paths instead of the
+  "coming soon" page.
+
+### Admin (ops) — fees and commission (2026-12-11)
+
+| Route | What it does |
+|---|---|
+| `/admin/fees` | Tabs: commission, creator rates, verification fee, exchange rates, payouts, history (`?tab=`). `?demo=loading` shows the skeleton, `?tab=exchange&demo=stale` starts the "feed down for 26 hours" state, `?tab=creators&demo=empty` shows the empty state. Banners above the tabs for waiting, sent-back, scheduled and lowered changes, and for a creator rate ending within 14 days. |
+| `/admin/fees/rates/[category]` | Change one category's rate. Increases need a reason, a start at least 30 days away (default: the first Monday after that) and two approvals. Decreases start straight away, need only an ops lead, and skip the 30-day rule. Ceiling 15% ("needs the CEO"). Shows the waiting, scheduled or sent-back state instead of the form when one is open. |
+| `/admin/fees/approvals/[id]` | The approver's view. The person who asked can't approve; only an ops lead or admin can. Finance signs off after. |
+| `/admin/fees/notice/[id]` | What creators were sent, shown as the most affected creator sees it, with delivery counts. `lower-<category>` for decreases. |
+| `/admin/fees/simulator` | Try rates on November's orders; "Turn this into a request" opens the first changed category with the rate filled in. |
+| `/admin/fees/creators/new` | Give a creator a special rate. 2 points or more below the category needs finance. Must end within 12 months. |
+| `/admin/fees/verification/waive` | Waive the ₦5,000 fee for a creator who hasn't paid; the reason goes in the log. |
+| `/admin/fees/exchange/manual`, `/exchange/stripe` | While the CBN feed is down: enter rates by hand (within 3% of yesterday is used straight away; further off needs finance; 8× or more is flagged as an extra zero), or use Stripe's rate until CBN is back. |
+| `/admin/fees/payouts/edit` | Payout timing, smallest payout, transfer rules and the exchange margin (max 3%). |
+| `/admin/fees/history/[id]` | One change: what, who, why, links to the creator notice and the audit log. |
+
+Decisions:
+- **Finance is Ngozi A., who isn't an ops login.** The demo answers 3 seconds after Ngozi is asked. Ngozi sends back a jewellery rise that starts in January ("our biggest month for wedding jewellery") and approves anything else.
+- **The request already waiting is Chidinma's: jewellery 8% → 9% from Mon 11 Jan 2027, asked at 10:48.** The designs' 5 Jan start would give only 25 days' notice from today, so it moved to the first Monday that gives 30. Tunde's and Amaka's notifications now open this request.
+- **A lead who asks counts as the ops-lead approval**, so the request goes straight to finance. Anyone can ask for a change or waive a fee; only leads can lower a rate, cancel a scheduled change, extend or end a creator rate, or change settings.
+- **Benin Bronze Studio's rate now ends Fri 25 Dec** (the design said 28 Feb), so the "ends in 14 days" reminder is true today. Extending keeps the same rate and doesn't need finance again.
+- **Analytics now uses the fees numbers**: jewellery 8%, bags 10%, home and art 8%, beauty 8%; creators 96 / 61 / 24 / 52 / 11; Adaeze on the 8% deal, Kurmi 10%, Fatima and Kofi 8%. The six categories add up to the 412 active creators. At these rates the commission column comes to ₦18.6m before refunds; the ₦17.1m in the header is after refunds.
+- **Neutral wording**: "the price a buyer sees is the price they pay", "Kofi moves the kente range". The last CBN close is yesterday (10 Dec), not 4–5 Dec.
+
+### Admin (ops) — team and access (2026-12-11)
+
+| Route | What it does |
+|---|---|
+| `/admin/team` | Tabs: people, roles, shifts, field agents, sign-in rules (`?tab=`). People has chips for pending invites, paused and removed (`?show=`), a card for a bounced invite, and the handover summary after a removal (`?removed=<id>`). `?demo=loading` shows the skeleton. Leads only (Ops lead or Admin); anyone else sees "You don't have access to this". |
+| `/admin/team/invite` | Name, @fits.ng email, roles, and what those roles can do. Catches someone already on the team (offers "Edit X's roles"), an address already invited, and Ops lead (needs a second lead, so invite with another role first). |
+| `/admin/team/[person]` | Devices, this month's numbers, roles, link to the person's audit entries. Sign out everywhere; Remove (reason required, open items handed over). `?remove=1` opens the remove dialog. |
+| `/admin/team/[person]/roles` | Change roles; shows what's gained and lost, warns about personal-data access (NDPR). Making someone an Ops lead asks Ngozi A. to approve. The last active lead can't drop the lead role or be removed. Admin is locked. |
+| `/admin/team/[person]/restore` | Review a paused person (Amaka, after the unusual-activity flag): what you found (required), same role or not, new 2-step setup, sign out other devices. |
+| `/admin/team/agents/[agent]` | A field agent's numbers and creators; message, pause (reason required) or resend an invite. |
+| `/admin/team/invites/[invite]/email` | The invite email as the new person sees it. |
+| `/admin/team/invites/[invite]/setup` | The new person's setup: password (12+ characters, not their name), 2-step (any 6 digits except 000000), done. Works once. An expired link offers "Ask <inviter> for a new link". |
+
+Decisions:
+- **Role changes and removals now reach the real logins.** A role change takes effect at the person's next sign-in; "Sign out everywhere" ends their current session; a removed login and a paused Amaka see a full-screen "access removed / paused" card instead of the app.
+- **Ngozi A. (finance lead) approves new Ops leads**, 3 seconds after being asked, as with fees.
+- **Invites last 72 hours.** Seeded: Kelechi (sent 49 hours ago), Sola (bounced), Emeka (field agent, expired). An accepted invite becomes a team member.
+- **The design's "her/his" copy is neutral** ("See Amaka's actions in the audit log", "Tunde is the only active Ops lead").
+- **Saving sign-in rules signs everyone out, including you** (after a confirm that lists each change and how many people are signed out). Signing in again after being signed out by a lead starts a fresh session, so new roles and rules apply straight away; the sign-in page says a lead signed you out rather than "30 minutes with no activity".
+- **Disputes fix found while testing:** D-1190's dates are now relative to now (opened 78 hours ago, escalated 30 hours ago). Before, it passed its 48-hour mediator deadline at 09:12 each day and the queue showed a negative "time left". An overdue case now reads "is 2h past it".
+
 ## 6. Build approach
 
 Agreed: **frontend-first with typed mock data.** Screens are built in `web/src/app/` against typed
