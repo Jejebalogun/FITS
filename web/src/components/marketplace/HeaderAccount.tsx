@@ -49,7 +49,7 @@ export default function HeaderAccount() {
   function leave() {
     signOut();
     setOpen(false);
-    router.push("/shop");
+    router.push("/logged-out");
   }
 
   return (
@@ -86,10 +86,16 @@ export default function HeaderAccount() {
           <div className="h-px bg-forest/10" />
 
           <MenuLink href="/account/orders" onNavigate={close}>
-            Your orders
+            My purchases
           </MenuLink>
           <MenuLink href="/account/wishlist" onNavigate={close}>
             Saved pieces
+          </MenuLink>
+          <MenuLink href="/account/following" onNavigate={close}>
+            Following
+          </MenuLink>
+          <MenuLink href="/account/measurements" onNavigate={close}>
+            My measurements
           </MenuLink>
           <MenuLink href="/account/settings" onNavigate={close}>
             Settings
@@ -115,7 +121,7 @@ export default function HeaderAccount() {
             onClick={leave}
             className="w-full px-4 py-2.5 text-left text-sm text-forest/80 transition-colors hover:bg-sand"
           >
-            Sign out
+            Log out
           </button>
         </div>
       )}

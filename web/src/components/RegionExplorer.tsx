@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { InView } from "./core/in-view";
+import { getRegion } from "@/data/stories";
 
 const filters = [
   "Lagos",
@@ -54,7 +55,7 @@ export default function RegionExplorer() {
         {regions.map((region) => (
           <motion.a
             key={region.name}
-            href="#"
+            href={getRegion(region.name.toLowerCase()) ? `/regions/${region.name.toLowerCase()}` : "/shop"}
             variants={{
               hidden: { opacity: 0, y: 24 },
               visible: {

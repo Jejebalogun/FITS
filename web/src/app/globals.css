@@ -46,3 +46,15 @@ body {
 .price-thumb:focus-visible::-moz-range-thumb {
   @apply ring-2 ring-forest ring-offset-2;
 }
+
+/* A receipt prints on its own: no site header, sidebars or buttons. */
+@media print {
+  body > header,
+  body header.bg-forest-deep,
+  .print-hide {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+  }
+}
